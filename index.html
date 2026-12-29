@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en" data-view="standings"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NFL playoff paths</title>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="NFL Playoffs"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="description" content="NFL playoff picture for the current season, what each team needs, a bracket to fill in, and every playoff bracket since 1999.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
@@ -756,5 +758,7 @@ function route(top) { if (!E) return; const [h, y] = location.hash.slice(1).spli
 addEventListener('hashchange', () => route(true));
 const last = ls.get('nflpaths-last'); if (last?.G && last.season >= SAVED.season) { setData({ [last.season]: last }); route(); render(); }
 load();
+// Opened again from the home screen after a while: check for new scores
+let away = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) away = Date.now(); else if (away && Date.now() - away > 15 * 60e3 && !$('ref').disabled) load(); });
 }
 </script></body></html>
