@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en" data-view="standings"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NFL playoff paths</title>
+<meta name="description" content="NFL playoff picture for the current season, what each team needs, a bracket to fill in, and every playoff bracket since 1999.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141211);--ink:light-dark(#171413,#f4efec);--dim:light-dark(#5d5653,#b3aaa5);--line:light-dark(#ddd6d2,#3a3432);--soft:light-dark(#f4f0ed,#221e1c);--flag:#ffd21f;--in:light-dark(#0a6b4d,#5fd3a8)}
+.AFC{--c:#b5122b;--ct:light-dark(#b5122b,#ff8a94)}.NFC{--c:#0b3a7a;--ct:light-dark(#0b3a7a,#8fbcff)}
+*{box-sizing:border-box;min-width:0}html{scroll-padding:120px 0 150px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:32px}h3{font-size:23px}p{margin:0}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,env(safe-area-inset-left),3vw)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--flag);outline-offset:2px;box-shadow:0 0 0 2px #171413}
+.dim{color:var(--dim)}.sm{font-size:15px}
+.chip{display:inline-grid;place-items:center;width:46px;height:28px;border-radius:4px;color:#fff;font:700 16px/1 "Barlow Condensed","Arial Narrow",sans-serif;flex:none;box-shadow:0 0 0 1px #ffffff30}
+.seg{display:flex;border:2px solid currentColor;border-radius:8px;overflow:hidden}.seg button{padding:6px 20px;font-weight:700}
+.btn{border:1px solid var(--ct);color:var(--ct);border-radius:8px;padding:4px 16px;font-weight:600}
+header{background:var(--c);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 16px}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:center;justify-content:space-between}
+header h1{font-size:clamp(30px,5vw,46px)}#live{font-size:15px;display:flex;flex-wrap:wrap;gap:0 12px;align-items:center}
+#live button{text-decoration:underline;font-weight:600;padding:0 4px}
+#conf button[aria-pressed=true]{background:#fff;color:var(--c)}
+nav{position:fixed;inset:auto 0 0;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{min-height:58px;font-weight:600;font-size:15px;border-top:4px solid transparent}
+nav button[aria-current=page]{border-color:var(--c);color:var(--ct);font-weight:700}
+#bar{position:fixed;inset:auto 0 calc(58px + env(safe-area-inset-bottom));z-index:5;background:#171413;color:#fff;border-top:4px solid var(--flag)}
+#bar .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between;padding-block:8px}
+#bar button{border:1px solid #ffffff70;border-radius:8px;padding:4px 12px;font-weight:600;font-size:15px}#bar button:disabled{opacity:.4}
+#bt{font-weight:600;font-size:15px;line-height:1.25}#bar .bs{display:flex;gap:8px;flex:none}
+section{display:none;padding-block:24px}
+[data-view=standings] #standings,[data-view=team] #team,[data-view=games] #games,[data-view=bracket] #bracket{display:block}
+[hidden]{display:none!important}
+@media(min-width:960px){
+ nav{position:sticky;inset:0 0 auto;display:flex;gap:8px;border:0;border-bottom:1px solid var(--line);padding-inline:max(3vw,calc((100vw - 1240px)/2 + 3vw))}
+ nav button{border-top:0;border-bottom:4px solid transparent;padding:0 20px;font-size:17px}nav [data-v=team]{display:none}
+ #bar{bottom:0}body{padding-bottom:90px}
+ [data-view=standings] main,[data-view=team] main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 48px;align-items:start}
+ [data-view=team] #standings,[data-view=standings] #team{display:block}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* standings: two lines a team on a phone */
+.row{display:grid;grid-template-columns:24px 46px minmax(0,1fr) auto;gap:2px 10px;align-items:center;width:100%;text-align:left;padding:9px 8px;border-radius:8px;border-bottom:1px solid var(--line)}
+.row .sd{font:700 24px/1 "Barlow Condensed","Arial Narrow",sans-serif}.row b{font-size:18px}.row .rc{white-space:nowrap;margin-left:8px;color:var(--dim)}
+.st{font-size:15px;font-weight:600;text-align:right}.st.a{color:var(--ct)}.st.ok{color:var(--in)}
+.row[aria-pressed=true]{background:var(--flag);color:#171413}.row[aria-pressed=true] :is(.rc,.st){color:#171413}
+.axis{position:sticky;top:0;z-index:4;background:var(--bg);padding:6px 8px;border-bottom:2px solid var(--ink)}.axis p{font-size:14px;font-weight:600;display:flex;flex-wrap:wrap;gap:0 14px;margin-bottom:4px}
+.axis p i{display:inline-block;width:22px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.axis div{display:grid;grid-template-columns:repeat(var(--n),1fr)}.axis div span{text-align:center;font-size:13px;line-height:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.axis .on{background:var(--flag);color:#171413}
+.tr{grid-column:1/-1;position:relative;display:block;height:22px;margin-top:5px;border-radius:4px;overflow:hidden;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/var(--n) - 1px),var(--line) calc(100%/var(--n) - 1px) calc(100%/var(--n))),var(--soft)}
+.row[aria-pressed=true] .tr{background:repeating-linear-gradient(90deg,transparent 0 calc(100%/var(--n) - 1px),#17141330 calc(100%/var(--n) - 1px) calc(100%/var(--n))),#fff6cc}
+.tr i{position:absolute;inset-block:0;font:700 14px/22px Barlow,system-ui,sans-serif;text-align:right;white-space:nowrap}
+.won{background:var(--bar)}.tr .won{color:#fff}.may{background:repeating-linear-gradient(135deg,var(--m1) 0 4px,var(--m2) 4px 8px)}.tr .may{color:#171413}.tr i b{font-size:inherit;padding-inline:3px}.tr .may b{background:var(--m2);border-radius:3px;padding-inline:2px;margin-right:1px}
+#ladder{--bar:light-dark(#171413,#6b625e);--m1:#b9aea8;--m2:#e6dfdb}
+@media(max-width:359px){.axis div span:nth-child(even){font-size:0}.st.a{max-width:3.4em}}
+@media(min-width:960px){.axis{top:49px}}
+.cut{display:flex;align-items:center;gap:10px;margin:10px 0;color:var(--ct);font-weight:700;font-size:15px;text-align:center}
+.cut::before,.cut::after{content:"";flex:1;border-top:3px solid currentColor}
+.outs{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:2px 8px}
+.outs button{display:flex;gap:8px;align-items:center;font-size:16px;padding:0 6px;border-radius:6px;text-align:left}.outs button[aria-pressed=true]{background:var(--flag);color:#171413}
+details summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:600;color:var(--ct)}
+#rules p,#rules li{max-width:64ch}#rules h3{margin:14px 0 4px;font-size:20px}#rules ol{margin:6px 0;padding-left:22px}
+
+#team h2{font-size:36px}#ver{font-weight:700;font-size:20px;line-height:1.25;margin:10px 0 6px}
+#goal{margin:18px 0 16px;border:1px solid var(--line)}#goal button{flex:1;padding:6px;font-size:16px;line-height:1.15}#goal button[aria-pressed=true]{background:var(--c);color:#fff}
+.own{padding:7px 0}.own span{display:flex;justify-content:space-between}.own div{height:14px;background:var(--soft);border-radius:7px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}.own div i{display:block;height:100%;background:var(--c)}
+#team h3{margin:26px 0 6px}
+.path{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center}
+.path ul{margin:0;padding:0;list-style:none}.path li{padding:2px 0;line-height:1.35}.path em{font-style:normal;color:var(--dim);font-size:15px}
+.wk{font-size:15px;font-weight:700;color:var(--in)}
+
+.wks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px;margin-top:18px}@media(max-width:760px){.wks{grid-template-columns:minmax(0,1fr)}}
+.gm{padding:12px 0;border-top:1px solid var(--line)}.gm .pk{display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);gap:6px}
+.gm button{border:1px solid var(--line);border-radius:8px;font-weight:600;padding:6px 4px;min-height:52px;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;justify-content:center;line-height:1.15}
+.gm button[aria-pressed=true]{background:var(--c);color:#fff;border-color:var(--c)}
+.gm p{font-size:15px;margin-top:6px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px}.gm p b{color:var(--in)}
+.fin{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+
+/* bracket: rounds stack on a phone, AFC and NFC face each other on a wide screen */
+#btools{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
+.br{display:grid;gap:26px}.side,.rd{display:grid;gap:12px}.side{gap:26px;align-items:start}.rd h3{font-size:21px}
+.mt{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.mt button,.mt .tbd{display:grid;grid-template-columns:20px 46px minmax(0,1fr) auto;gap:9px;align-items:center;width:100%;min-height:52px;padding:4px 12px;text-align:left;font-weight:600}
+.mt .tbd{display:flex;color:var(--dim);font-weight:500;font-size:15px}.mt>*+*{border-top:1px solid var(--line)}
+.mt button:disabled{cursor:default;color:inherit}.mt .sd{font:700 19px/1 "Barlow Condensed","Arial Narrow",sans-serif}
+.mt button[aria-pressed=true]{background:var(--c);color:#fff}.mt button.lost{color:var(--dim)}.mt button.lost .chip{opacity:.5}
+.mt p{font-size:14px;padding:5px 12px;color:var(--dim);background:var(--soft)}
+.bye{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;display:flex;gap:9px;align-items:center;line-height:1.25}
+.sb{border-top:6px solid var(--flag);padding-top:14px}.sb h3{font-size:28px}#champ{font:700 30px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin-top:6px}
+@media(max-width:959px){[data-conf=AFC] .side.NFC,[data-conf=NFC] .side.AFC{display:none}}
+@media(min-width:600px) and (max-width:959px){.rd>div{display:grid;grid-template-columns:1fr 1fr;gap:12px}}
+.rd>div{display:grid;gap:12px}
+@media(min-width:960px){.br{grid-template-columns:minmax(0,3fr) minmax(0,1.15fr) minmax(0,3fr);gap:22px;align-items:center}
+ .side{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:center}.side.NFC .rd:nth-child(1){order:3}.side.NFC .rd:nth-child(2){order:2}
+ .br h3{font-size:19px}.sb h3{font-size:24px}.mt button{grid-template-columns:14px 42px minmax(0,1fr) auto;gap:6px;padding:4px 7px;font-size:15px}.mt .chip{width:42px}.sideh{grid-column:1/-1;font-size:26px!important}}
+@media(min-width:960px) and (max-width:1219px){.mt button{grid-template-columns:14px 42px minmax(0,1fr)}.mt button>span:nth-child(3){display:none}}
+@media(min-width:1220px) and (max-width:1499px){.mt button{grid-template-columns:14px minmax(0,1fr) auto}.mt .chip{display:none}}
+@media(min-width:1500px){[data-view=bracket] .wrap{max-width:1560px}}
+@media(max-width:600px){.st.ok{max-width:4.6em;line-height:1.15}header h1{font-size:28px}#ctl{width:100%}#season{flex:1}}
+#ctl{display:flex;gap:10px;align-items:stretch}select{font:600 17px Barlow,system-ui,sans-serif;min-height:48px;padding:4px 12px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}#season{border-color:#fff;background:transparent;color:#fff}#season option{color:#171413;background:#fff}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:0 32px;margin-top:10px}.fin b{font-weight:700}
+.big{border-top:1px solid var(--line);padding:9px 0;display:flex;justify-content:space-between;gap:14px}.big>span:last-child{text-align:right;flex:none}
+#story{margin-top:14px}#story div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:9px 0}
+#hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:0 32px}#hist button{display:grid;grid-template-columns:48px 46px minmax(0,1fr);gap:10px;align-items:center;text-align:left;border-top:1px solid var(--line);padding:8px 0;line-height:1.25}#hist button[aria-current=true]{background:var(--soft)}
+footer{border-top:1px solid var(--line);padding-block:18px;color:var(--dim);font-size:15px}footer p{max-width:80ch}
+</style></head><body class="AFC" data-conf="AFC">
+<header><div class="wrap"><div><h1>NFL playoff paths</h1><div id="live"><span id="lt0" role="status">Loading scores…</span><button id="ref">Refresh</button></div></div>
+<div id="ctl"><select id="season" aria-label="Season"></select><div class="seg" id="conf" role="group" aria-label="Conference"><button id="cAFC">AFC</button><button id="cNFC">NFC</button></div></div></div></header>
+<nav aria-label="Views"><button data-v="standings">Standings</button><button data-v="team">Team</button><button data-v="games">Games</button><button data-v="bracket">Bracket</button></nav>
+<main class="wrap">
+<section id="standings"><h2 id="lt"></h2><p class="dim sm" id="li" style="margin:6px 0 10px">Tap a team to see why its spot is safe, open or gone. The scale counts wins. In each bar, the first number is the fewest wins the team can finish with and the second is the most. Yellow numbers on the scale are the selected team’s range.</p>
+<div id="ladder"></div><h3 id="eh" style="margin:24px 0 6px;font-size:20px">Eliminated</h3><div class="outs" id="outs"></div>
+<details id="rules"><summary>How the seven spots are decided</summary>
+<p>The four division winners in each conference take the top four seeds, in order of record. The three best records among everyone else take seeds 5 to 7. Only the No. 1 seed skips the first round. From 2002 to 2019 there were two wild cards and the top two seeds skipped the first round; before 2002, three divisions and three wild cards.</p>
+<h3>What the labels mean</h3><p><b>Clinched division:</b> first in its division whatever happens. <b>Clinched playoffs:</b> always in the top seven, but the division or seed is open. <b>Alive:</b> in for some combinations of results. <b>Eliminated:</b> out in every combination.</p>
+<h3>When teams finish level</h3><ol><li>Head-to-head results</li><li>Division record, if they share a division</li><li>Common opponents, then conference record (for wild cards, conference record comes first)</li><li>Strength of victory: the combined record of teams they beat</li><li>Strength of schedule</li></ol></details></section>
+<section id="team"><h2 id="tn"></h2><p id="tr" class="dim"></p><p id="ver"></p><p id="why"></p><div id="story"></div>
+<div class="seg" id="goal" role="group" aria-label="Goal"><button id="g1">Playoffs</button><button id="g2">Division</button><button id="g4">No. 1 seed</button></div>
+<div id="ownbox"></div><div id="paths"></div><div id="tb"></div></section>
+<section id="games"><h2 id="gh"></h2><p style="max-width:66ch;margin-top:8px" id="gint"></p><label id="wl" hidden style="display:block;margin-top:14px"><span class="dim sm">Week</span> <select id="wsel"></select></label><div class="wks" id="wks"></div>
+<details id="more"><summary>Other games, which can’t change who gets in</summary><div class="wks" id="wks2" style="margin-top:4px"></div></details><div id="fins"><h3 style="margin:28px 0 8px">Results</h3><select id="rsel" aria-label="Results week"></select><div class="res" id="res"></div></div></section>
+<section id="bracket"><h2 id="bh"></h2><p style="max-width:66ch;margin-top:8px" id="bi"></p><div id="btools"><button class="btn" id="chalk">Fill with higher seeds</button><button class="btn" id="bclr">Clear bracket</button></div><div class="br" id="br" style="margin-top:20px"></div><details id="hd" style="margin-top:28px"><summary>Every champion since 1999</summary><div id="hist"></div></details></section>
+</main>
+<footer><div class="wrap"><p>Scores: <a href="https://github.com/nflverse/nfldata" style="color:inherit">nflverse</a>. Finals appear once that dataset has them, not during games. Percentages are estimates based only on each team’s average margin and home field. They know nothing about injuries or lineups, and they aren’t betting odds. Listed paths assume no ties unless you pick one. Past strength of schedule, the page uses point differential in place of the NFL’s last tiebreakers. In past seasons, the order of teams that missed the playoffs uses today’s tiebreakers.</p></div></footer>
+<div id="bar" hidden><div class="wrap"><span id="bt" role="status"></span><span class="bs"><button id="undo">Undo</button><button id="reset">Reset</button></span></div></div>
+
+<script>
+// NFL standings engine for any season since 1999.
+// A game is [week, away, home, awayScore, homeScore, date]; scores are null until played.
+// Result codes: 1 away won, 2 home won, 3 tie, 0 undecided.
+function makeEngine(T, G, spots) {
+  const ids = Object.keys(T), by = {}, base = G.map(g => g[3] == null ? 0 : g[3] > g[4] ? 1 : g[3] < g[4] ? 2 : 3);
+  const net = {}, played = {}; ids.forEach(t => { by[t] = []; net[t] = played[t] = 0; });
+  G.forEach((g, i) => { by[g[1]].push([i, g[2], 1]); by[g[2]].push([i, g[1], 2]);
+    if (g[3] != null) { net[g[1]] += g[3] - g[4]; net[g[2]] += g[4] - g[3]; played[g[1]]++; played[g[2]]++; } });
+  const conf = c => ids.filter(t => T[t].c === c), C = {};
+  for (const c of ['AFC', 'NFC']) C[c] = [...new Set(conf(c).map(t => T[t].d))].map(d => conf(c).filter(t => T[t].d === d));
+  const W = C.AFC.length; // division winners per conference
+  // Home win chance from average margins so far, pulled toward zero early on. Fitted on 2012-2021, checked on 2022-2025.
+  const rate = t => net[t] / (played[t] + 8), pHome = i => 1 / (1 + Math.exp(-(.14 * (rate(G[i][2]) - rate(G[i][1])) + .26)));
+  const open = G.map((g, i) => i).filter(i => !base[i]);
+
+  // ---- standings and tiebreakers ----
+  function rec(R, t, ok) { let p = 0, n = 0; for (const [i, o, s] of by[t]) { const r = R[i]; if (r && (!ok || ok(o))) { n++; p += r === 3 ? 1 : r === s ? 2 : 0; } } return [p, n]; }
+  const pct = a => a[1] ? a[0] / (2 * a[1]) : 0;
+  function standings(R, c) {
+    const all = {}, P = t => all[t] ??= rec(R, t), Wp = t => pct(P(t)), cache = {}, memo = (k, f) => k in cache ? cache[k] : cache[k] = f();
+    const div = t => memo('d' + t, () => pct(rec(R, t, o => T[o].d === T[t].d && T[o].c === T[t].c))), con = t => memo('c' + t, () => pct(rec(R, t, o => T[o].c === T[t].c)));
+    const sos = (t, v) => memo((v ? 'v' : 's') + t, () => { let p = 0, n = 0; for (const [i, o, s] of by[t]) { const r = R[i]; if (r && (!v || r === s)) { p += P(o)[0]; n += P(o)[1]; } } return n ? p / (2 * n) : 0; });
+    const common = (ts, min) => { let set = null; for (const t of ts) { const s = new Set(by[t].filter(g => R[g[0]]).map(g => g[1])); set = set ? new Set([...set].filter(o => s.has(o))) : s; }
+      const v = ts.map(t => rec(R, t, o => set.has(o))); return v.some(x => x[1] < min) ? null : v.map(pct); };
+    const h2h = ts => { const v = ts.map(t => rec(R, t, o => ts.includes(o))); return v.some(x => !x[1]) ? null : v.map(pct); };
+    // three or more wild card teams: only a sweep of, or by, all the others counts
+    const sweep = ts => ts.length === 2 ? h2h(ts) : ts.map(t => { const e = ts.filter(o => o !== t).map(o => rec(R, t, x => x === o)); return e.every(x => x[1] && x[0] === 2 * x[1]) ? 2 : e.every(x => x[1] && !x[0]) ? 0 : 1; });
+    const TAIL = [['strength of victory', ts => ts.map(t => sos(t, 1))], ['strength of schedule', ts => ts.map(t => sos(t, 0))], ['point differential', ts => ts.map(t => net[t])]];
+    const STEP = { D: [['head-to-head', h2h], ['division record', ts => ts.map(div)], ['common games', ts => common(ts, 1)], ['conference record', ts => ts.map(con)], ...TAIL],
+      W: [['head-to-head', sweep], ['conference record', ts => ts.map(con)], ['common games', ts => common(ts, 4)], ...TAIL] };
+    function best(ts, kind, log) {
+      while (ts.length > 1) { let cut = null;
+        for (const [name, f] of STEP[kind]) { const v = f(ts); if (!v) continue; const m = Math.max(...v), k = ts.filter((_, i) => v[i] > m - 1e-9);
+          if (k.length < ts.length) { if (log) log.push({ step: name, teams: ts, vals: v, kept: k }); cut = k; break; } }
+        ts = cut || [ts[0]]; }
+      return ts[0]; }
+    const top = (ts, kind, log) => { const m = Math.max(...ts.map(Wp)); return best(ts.filter(t => Wp(t) > m - 1e-9), kind, log); };
+    const order = (ts, kind, log) => { const out = []; ts = [...ts]; while (ts.length) { const b = top(ts, kind, log); log = null; out.push(b); ts.splice(ts.indexOf(b), 1); } return out; };
+    const D = C[c].map(d => order(d, 'D')), l1 = [], seeds = order(D.map(d => d[0]), 'W', l1), q = D.map(d => d.slice(1));
+    // soft: the top seed came down to strength of victory or later, so games outside the key list could change it
+    const tail = l1.find(x => TAIL.some(t => t[0] === x.step)), soft = tail ? tail.teams : null;
+    while (q.some(d => d.length)) { const b = top(q.filter(d => d.length).map(d => d[0]), 'W'); seeds.push(b); q.find(d => d[0] === b).shift(); }
+    return { seeds, D, P, soft, why: (a, b) => { const l = []; best([a, b], T[a].d === T[b].d ? 'D' : 'W', l); return l[0]; } };
+  }
+
+  // ---- what win totals alone prove ----
+  const span = (R, t) => { const [p, n] = rec(R, t); return [p, p + 2 * (by[t].length - n)]; };
+  function bounds(R, c) {
+    const r = {}, out = {}; conf(c).forEach(t => r[t] = span(R, t));
+    for (const t of conf(c)) { const [lo, hi] = r[t], oth = conf(c).filter(o => o !== t), mates = oth.filter(o => T[o].d === T[t].d), can = oth.filter(o => r[o][1] >= lo);
+      // a division winner with a worse record still takes a spot
+      const weak = C[c].filter(d => !d.includes(t) && !d.some(o => can.includes(o))).length;
+      const noDiv = mates.some(o => r[o][0] > hi), yesDiv = mates.every(o => r[o][1] < lo);
+      out[t] = { 2: yesDiv ? 1 : noDiv ? -1 : 0, 1: yesDiv || can.length + weak < spots ? 1 : noDiv && oth.filter(o => r[o][0] > hi).length >= spots ? -1 : 0, 4: oth.every(o => r[o][1] < lo) ? 1 : oth.some(o => r[o][0] > hi && T[o].d === T[t].d) || C[c].some(d => d.some(o => o !== t && r[o][0] > hi)) ? -1 : 0, near: can.length, weak }; }
+    return out;
+  }
+
+  // ---- every combination, for the end of the season ----
+  const GOALS = [1, 2, 4], MAXKEY = 16, bitsOf = (s, t) => { const p = s.seeds.indexOf(t); return (p < spots ? 1 : 0) | (p < W ? 2 : 0) | (p ? 0 : 4); };
+  // Find which games still matter: sample seasons, then actively hunt for unlikely ways each team could get in or miss.
+  function* scan(c, fix) {
+    const R = [...base], free = open.filter(i => !fix[i]), rel = free.filter(i => T[G[i][1]].c === c || T[G[i][2]].c === c), ts = conf(c), yes = {}, no = {};
+    for (const i in fix) R[i] = fix[i]; ts.forEach(t => yes[t] = no[t] = 0);
+    const rnd = () => 1 + (Math.random() * 2 | 0), see = s => { for (const t of ts) { const b = bitsOf(s, t); yes[t] |= b; no[t] |= 7 ^ b; } if (s.soft) for (const t of s.soft) { yes[t] |= 4; no[t] |= 4; } };
+    for (let k = 0; k < 500; k++) { for (const i of free) R[i] = rnd(); see(standings(R, c)); if (k % 100 === 99) yield; }
+    const B = bounds(base.map((r, i) => r || fix[i] || 0), c);
+    for (const t of ts) for (const g of GOALS) for (const want of [1, 0]) {
+      if (((want ? yes : no)[t] & g) || B[t][g] === (want ? -1 : 1)) continue;
+      for (let go = 0; go < 3 && !((want ? yes : no)[t] & g); go++) {
+        for (const i of free) R[i] = G[i][1] === t ? (want ? 1 : 2) : G[i][2] === t ? (want ? 2 : 1) : rnd();
+        const score = () => { const s = standings(R, c); see(s); const l = g === 2 ? s.D.find(d => d.includes(t)) : s.seeds, k = l.indexOf(t); let a = 0; for (let j = 0; j < l.length; j++) if (j !== k) a += j < k ? s.P(l[j])[0] : -s.P(l[j])[0] * .2; return (want ? 1 : -1) * (k * 100 + a * .5); };
+        let cur = score();
+        for (let pass = 0; pass < 4; pass++) { let moved = 0; for (const i of [...rel].sort(() => Math.random() - .5)) { const o = R[i]; R[i] = 3 - o; const n = score(); if (n <= cur) { if (n < cur) moved = 1; cur = n; } else R[i] = o; } yield; if (!moved || (want ? yes : no)[t] & g) break; }
+      } }
+    const alive = ts.filter(t => yes[t] & no[t]);
+    let key = rel.filter(i => alive.includes(G[i][1]) || alive.includes(G[i][2]));
+    // confirm that the games left out can't move the field; add any that can
+    const sig = () => { const s = standings(R, c).seeds; return s.slice(0, spots).sort().join() + '|' + s.slice(0, W).sort().join(); };
+    for (let k = 0; k < 700 && key.length <= MAXKEY; k++) { for (const i of free) R[i] = rnd(); const a = sig(), rest = free.filter(i => !key.includes(i)), was = rest.map(i => R[i]); rest.forEach(i => R[i] = rnd());
+      if (sig() !== a) { rest.forEach((i, j) => R[i] = was[j]); let cur = a; for (const i of rest) { const o = R[i]; R[i] = 3 - o; if (sig() !== cur) { key.push(i); R[i] = o; } else R[i] = o; } }
+      if (k % 100 === 99) yield; }
+    const known = {}; ts.forEach(t => { known[t] = {}; for (const g of GOALS) known[t][g] = !(no[t] & g) ? 1 : !(yes[t] & g) ? -1 : 0; });
+    return { key: key.sort((a, b) => a - b), known };
+  }
+  // bits: 1 playoffs, 2 division, 4 top seed, 8 top seed not settled by the key games alone
+  function* table(c, fix, key) {
+    const bits = key.filter(i => !fix[i]), n = 1 << bits.length, R = [...base], tab = {}, w = new Float64Array(n), ph = bits.map(pHome); conf(c).forEach(t => tab[t] = new Uint8Array(n));
+    const oth = open.filter(i => !bits.includes(i)); let loose = 0; oth.forEach(i => { if (fix[i]) R[i] = fix[i]; else { R[i] = pHome(i) > .5 ? 2 : 1; loose = 1; } });
+    for (let m = 0; m < n; m++) { let p = 1; for (let b = 0; b < bits.length; b++) { const h = m >> b & 1; R[bits[b]] = 1 + h; p *= h ? ph[b] : 1 - ph[b]; }
+      const s = standings(R, c); w[m] = p; for (let k = 0; k < spots; k++) tab[s.seeds[k]][m] = k < W ? 3 : 1; tab[s.seeds[0]][m] |= 4;
+      if (s.soft && loose) for (const t of s.soft) tab[t][m] |= 8; if (m % 300 === 299) yield m / n; }
+    return { exact: true, bits, n, tab, w, res: (i, m) => 1 + (m >> bits.indexOf(i) & 1) };
+  }
+  // ---- simulated seasons, for the rest of the year ----
+  function* sims(c, fix, known, n = 4000) {
+    const bits = open.filter(i => !fix[i]), R = [...base], tab = {}, w = new Float64Array(n).fill(1), ph = bits.map(pHome), out = {}; conf(c).forEach(t => tab[t] = new Uint8Array(n)); bits.forEach(i => out[i] = new Uint8Array(n));
+    for (const i in fix) R[i] = fix[i];
+    for (let m = 0; m < n; m++) { bits.forEach((i, b) => out[i][m] = R[i] = Math.random() < ph[b] ? 2 : 1); const s = standings(R, c); for (let k = 0; k < spots; k++) tab[s.seeds[k]][m] = k < W ? 3 : 1; tab[s.seeds[0]][m] |= 4; if (m % 300 === 299) yield m / n; }
+    return { exact: false, known, bits, n, tab, w, res: (i, m) => out[i][m] };
+  }
+  function live(tb, picks) { const f = tb.bits.filter(i => picks[i]), out = []; for (let m = 0; m < tb.n; m++) if (f.every(i => tb.res(i, m) === picks[i])) out.push(m); return out; }
+  // y, n: chance-weighted. sure, no: every outcome agrees (exact tables only)
+  function share(tb, ms, t, goal) { let y = 0, n = 0, a = 0, b = 0; for (const m of ms) { const v = tb.tab[t][m]; n += tb.w[m]; if (v & goal) y += tb.w[m]; if (goal === 4 && v & 8) continue; v & goal ? a++ : b++; } return { p: n ? y / n : 0, sure: tb.exact ? a === ms.length : tb.known[t][goal] === 1, no: tb.exact ? b === ms.length : tb.known[t][goal] === -1 }; }
+  // Shortest sets of results that guarantee want (true: reach goal, false: miss it)
+  function paths(tb, ms, picks, t, goal, want) {
+    const isYes = m => { const v = tb.tab[t][m]; return goal === 4 && v & 8 ? false : !!(v & goal) === want; }, good = ms.filter(isYes), bad = ms.filter(m => !isYes(m)); if (!good.length || !bad.length) return { must: [], list: [] };
+    const free = tb.bits.map((i, b) => [i, b]).filter(([i, b]) => !picks[i] && ms.some(m => isYes(m) !== isYes(m ^ 1 << b)));
+    const lit = free.flatMap(([i, b]) => [1, 2].map(r => ({ i, r, b, ok: m => (m >> b & 1) === r - 1 }))), must = lit.filter(l => good.every(l.ok)), bad2 = bad.filter(m => must.every(l => l.ok(m))), list = [];
+    if (!bad2.length) list.push([]);
+    const rest = lit.filter(l => !must.some(x => x.b === l.b)), t0 = Date.now();
+    const dfs = (from, set, b, size) => { if (!b.length) { if (!list.some(p => p.every(l => set.includes(l)))) list.push(set); return; } if (!size || Date.now() - t0 > 700) return;
+      for (let k = from; k < rest.length; k++) { const l = rest[k]; if (set.some(x => x.b === l.b)) continue; const nb = b.filter(l.ok); if (nb.length < b.length) dfs(k + 1, [...set, l], nb, size - 1); } };
+    for (let z = 1; z <= 6 && bad2.length && (z <= 3 ? list.length < 8 : !list.length); z++) dfs(0, [], bad2, z);
+    const f = p => p.map(l => [l.i, l.r]); return { must: f(must), list: list.filter(p => !list.some(q => q !== p && q.length < p.length && q.every(l => p.includes(l)))).map(f) };
+  }
+  return { base, by, rec, standings, conf, open, bounds, scan, table, sims, live, share, paths, pHome, spots, W, MAXKEY };
+}
+
+// ---- seasons ----
+const TEAMS = {"BUF":{"n":"Bills","p":"Buffalo","c":"AFC","d":"East","k":"#00338d"},"NE":{"n":"Patriots","p":"New England","c":"AFC","d":"East","k":"#0a2a52"},"NYJ":{"n":"Jets","p":"New York","c":"AFC","d":"East","k":"#115740"},"MIA":{"n":"Dolphins","p":"Miami","c":"AFC","d":"East","k":"#007680"},"CIN":{"n":"Bengals","p":"Cincinnati","c":"AFC","d":"North","k":"#c93a0c"},"PIT":{"n":"Steelers","p":"Pittsburgh","c":"AFC","d":"North","k":"#2b2b2b"},"CLE":{"n":"Browns","p":"Cleveland","c":"AFC","d":"North","k":"#4a2511"},"BAL":{"n":"Ravens","p":"Baltimore","c":"AFC","d":"North","k":"#2f1a78"},"JAX":{"n":"Jaguars","p":"Jacksonville","c":"AFC","d":"South","k":"#006778"},"HOU":{"n":"Texans","p":"Houston","c":"AFC","d":"South","k":"#0b2a3c"},"IND":{"n":"Colts","p":"Indianapolis","c":"AFC","d":"South","k":"#013a81"},"TEN":{"n":"Titans","p":"Tennessee","c":"AFC","d":"South","k":"#2c5d94"},"DEN":{"n":"Broncos","p":"Denver","c":"AFC","d":"West","k":"#c23a06"},"KC":{"n":"Chiefs","p":"Kansas City","c":"AFC","d":"West","k":"#c8102e"},"LV":{"n":"Raiders","p":"Las Vegas","c":"AFC","d":"West","k":"#3a3d40"},"LAC":{"n":"Chargers","p":"Los Angeles","c":"AFC","d":"West","k":"#0070a8"},"NYG":{"n":"Giants","p":"New York","c":"NFC","d":"East","k":"#0b2265"},"WAS":{"n":"Commanders","p":"Washington","c":"NFC","d":"East","k":"#5a1414"},"DAL":{"n":"Cowboys","p":"Dallas","c":"NFC","d":"East","k":"#1d3a63"},"PHI":{"n":"Eagles","p":"Philadelphia","c":"NFC","d":"East","k":"#004c54"},"CHI":{"n":"Bears","p":"Chicago","c":"NFC","d":"North","k":"#0b162a"},"DET":{"n":"Lions","p":"Detroit","c":"NFC","d":"North","k":"#0069a6"},"MIN":{"n":"Vikings","p":"Minnesota","c":"NFC","d":"North","k":"#4f2683"},"GB":{"n":"Packers","p":"Green Bay","c":"NFC","d":"North","k":"#203731"},"CAR":{"n":"Panthers","p":"Carolina","c":"NFC","d":"South","k":"#006fa6"},"TB":{"n":"Buccaneers","p":"Tampa Bay","c":"NFC","d":"South","k":"#b50a0a"},"NO":{"n":"Saints","p":"New Orleans","c":"NFC","d":"South","k":"#6b5a2e"},"ATL":{"n":"Falcons","p":"Atlanta","c":"NFC","d":"South","k":"#a71930"},"SF":{"n":"49ers","p":"San Francisco","c":"NFC","d":"West","k":"#aa0000"},"SEA":{"n":"Seahawks","p":"Seattle","c":"NFC","d":"West","k":"#0b2545"},"LAR":{"n":"Rams","p":"Los Angeles","c":"NFC","d":"West","k":"#003594"},"ARI":{"n":"Cardinals","p":"Arizona","c":"NFC","d":"West","k":"#97233f"}};
+// Teams, names and divisions as they were that year
+function teamsFor(s) {
+  const T = JSON.parse(JSON.stringify(TEAMS)), mv = (now, old, p) => { T[old] = { ...T[now], p }; delete T[now]; };
+  if (s < 2020) mv('LV', 'OAK', 'Oakland'); if (s < 2017) mv('LAC', 'SD', 'San Diego'); if (s < 2016) mv('LAR', 'STL', 'St. Louis');
+  if (s < 2022) { T.WAS.n = 'Washington'; T.WAS.p = ''; }
+  if (s < 2002) { delete T.HOU; const D = { AFC: { East: 'BUF IND MIA NE NYJ', Central: 'BAL CIN CLE JAX PIT TEN', West: 'DEN KC OAK SD SEA' }, NFC: { East: 'ARI DAL NYG PHI WAS', Central: 'CHI DET GB MIN TB', West: 'ATL CAR NO STL SF' } };
+    for (const c in D) for (const d in D[c]) for (const t of D[c][d].split(' ')) { T[t].c = c; T[t].d = d; } }
+  return T;
+}
+const spotsFor = s => s < 2020 ? 6 : 7;
+// CSV text to { season: { G, P } }
+function parseGames(txt) {
+  const L = txt.split('\n'), H = L[0].trim().split(','), k = ['season', 'game_type', 'week', 'gameday', 'away_team', 'away_score', 'home_team', 'home_score'].map(x => H.indexOf(x)), out = {};
+  if (k.some(x => x < 0)) throw Error('format');
+  const tm = t => t === 'LA' ? 'LAR' : t, sc = v => /^\d+$/.test(v) ? +v : null, teams = {};
+  for (const l of L.slice(1)) { const f = l.split(','), [s, ty, w, d, a, x, h, y] = k.map(i => f[i]); if (!/^\d{4}$/.test(s)) continue; const T = teams[s] ??= teamsFor(+s), A = tm(a), B = tm(h); if (!T[A] || !T[B]) continue;
+    const o = out[s] ??= { G: [], P: [] }, row = [A, B, sc(x), sc(y), /^\d{4}-\d\d-\d\d$/.test(d) ? d : '']; if (ty === 'REG') o.G.push([+w, ...row]); else if (['WC', 'DIV', 'CON', 'SB'].includes(ty)) o.P.push([ty, ...row]); }
+  return out;
+}
+// Seeds one to spots. Real first-round pairings override the tiebreakers once they are known.
+function seedList(E, T, P, R, c) {
+  const all = E.standings(R, c).seeds, n = E.spots, bye = n === 7 ? 1 : 2, wc = P.filter(g => g[0] === 'WC' && T[g[1]].c === c); if (wc.length !== (n - bye) / 2) return all.slice(0, n);
+  const at = t => all.indexOf(t), h = [...wc].sort((a, b) => at(a[2]) - at(b[2])), inn = h.flatMap(g => [g[1], g[2]]), dv = P.filter(g => g[0] === 'DIV' && T[g[1]].c === c);
+  const rest = all.filter(t => !inn.includes(t)), known = rest.filter(t => dv.some(g => g[2] === t || g[1] === t)), byes = [...known, ...rest.filter(t => !known.includes(t))].slice(0, bye).sort((a, b) => at(a) - at(b));
+  return [...byes, ...h.map(g => g[2]), ...h.map(g => g[1]).reverse()];
+}
+
+</script>
+<script>
+{
+const URL_ = 'https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv';
+// Saved copy of one season, used only if the live file can't be reached and nothing newer is stored.
+// Regular season: [week, away, home, away score, home score, date]. Playoffs: [round, away, home, away score, home score, date]
+const SAVED = { season: 2026, at: 'December 29, 2026', G: [[1,"NE","SEA",10,13],
+[1,"SF","LAR",27,7],
+[1,"CHI","CAR",59,37],
+[1,"TB","CIN",27,33],
+[1,"NO","DET",30,31],
+[1,"BUF","HOU",36,31],
+[1,"BAL","IND",41,23],
+[1,"CLE","JAX",10,34],
+[1,"ATL","PIT",13,20],
+[1,"NYJ","TEN",23,10],
+[1,"ARI","LAC",26,14],
+[1,"MIA","LV",13,27],
+[1,"GB","MIN",22,39],
+[1,"WAS","PHI",22,24],
+[1,"DAL","NYG",20,28],
+[1,"DEN","KC",10,31],
+[2,"DET","BUF",31,41],
+[2,"CAR","ATL",34,3],
+[2,"NO","BAL",24,17],
+[2,"MIN","CHI",9,3],
+[2,"CIN","HOU",20,6],
+[2,"PIT","NE",3,20],
+[2,"GB","NYJ",20,17],
+[2,"CLE","TB",23,19],
+[2,"PHI","TEN",24,20],
+[2,"JAX","DEN",13,20],
+[2,"LV","LAC",26,14],
+[2,"SEA","ARI",31,7],
+[2,"WAS","DAL",20,37],
+[2,"MIA","SF",13,35],
+[2,"IND","KC",30,33],
+[2,"NYG","LAR",6,28],
+[3,"ATL","GB",35,14],
+[3,"LAC","BUF",16,24],
+[3,"CAR","CLE",18,21],
+[3,"NYJ","DET",24,31],
+[3,"HOU","IND",17,19],
+[3,"NE","JAX",6,35],
+[3,"KC","MIA",24,10],
+[3,"TEN","NYG",7,12],
+[3,"CIN","PIT",27,30],
+[3,"SEA","WAS",31,33],
+[3,"ARI","SF",30,36],
+[3,"MIN","TB",23,16],
+[3,"BAL","DAL",34,31],
+[3,"LV","NO",35,27],
+[3,"LAR","DEN",26,30],
+[3,"PHI","CHI",7,27],
+[4,"PIT","CLE",24,27],
+[4,"IND","WAS",30,13],
+[4,"TEN","BAL",18,24],
+[4,"NE","BUF",29,26],
+[4,"NYJ","CHI",12,23],
+[4,"JAX","CIN",22,17],
+[4,"DAL","HOU",34,30],
+[4,"ARI","NYG",24,36],
+[4,"LAR","PHI",24,20],
+[4,"GB","TB",17,14],
+[4,"MIA","MIN",10,15],
+[4,"KC","LV",30,27],
+[4,"LAC","SEA",23,30],
+[4,"DEN","SF",14,24],
+[4,"DET","CAR",26,32],
+[4,"ATL","NO",45,24],
+[5,"TB","DAL",24,16],
+[5,"PHI","JAX",17,19],
+[5,"CHI","GB",7,31],
+[5,"CIN","MIA",31,24],
+[5,"LV","NE",17,45],
+[5,"MIN","NO",23,13],
+[5,"CLE","NYJ",12,17],
+[5,"IND","PIT",22,34],
+[5,"HOU","TEN",26,3],
+[5,"NYG","WAS",27,27],
+[5,"DEN","LAC",23,17],
+[5,"DET","ARI",45,21],
+[5,"SF","SEA",32,29],
+[5,"BAL","ATL",30,23],
+[5,"BUF","LAR",37,34],
+[6,"SEA","DEN",14,17],
+[6,"HOU","JAX",34,31],
+[6,"CHI","ATL",31,23],
+[6,"BAL","CLE",10,13],
+[6,"TEN","IND",26,20],
+[6,"NYJ","NE",19,26],
+[6,"NO","NYG",34,27],
+[6,"CAR","PHI",25,14],
+[6,"PIT","TB",26,19],
+[6,"ARI","LAR",18,16],
+[6,"LAC","KC",6,22],
+[6,"BUF","LV",33,30],
+[6,"DAL","GB",13,23],
+[6,"WAS","SF",17,23],
+[7,"NE","CHI",24,30],
+[7,"PIT","NO",16,10],
+[7,"SF","ATL",20,29],
+[7,"CIN","BAL",35,13],
+[7,"TB","CAR",43,13],
+[7,"NYG","HOU",27,21],
+[7,"IND","MIN",10,16],
+[7,"MIA","NYJ",28,25],
+[7,"CLE","TEN",27,24],
+[7,"DEN","ARI",30,16],
+[7,"GB","DET",17,20],
+[7,"LAR","LV",35,21],
+[7,"KC","SEA",3,20],
+[7,"DAL","PHI",38,21],
+[8,"CAR","GB",19,27],
+[8,"BAL","BUF",10,36],
+[8,"TEN","CIN",36,43],
+[8,"ARI","DAL",33,30],
+[8,"MIN","DET",15,19],
+[8,"IND","JAX",7,42],
+[8,"LV","NYJ",38,33],
+[8,"CLE","PIT",6,27],
+[8,"ATL","TB",0,16],
+[8,"LAC","LAR",9,24],
+[8,"KC","DEN",24,28],
+[8,"NE","MIA",24,19],
+[8,"PHI","WAS",10,27],
+[8,"CHI","SEA",34,17],
+[9,"JAX","BAL",33,10],
+[9,"CIN","ATL",34,17],
+[9,"DEN","CAR",26,21],
+[9,"DAL","IND",27,23],
+[9,"NYJ","KC",12,35],
+[9,"DET","MIA",19,9],
+[9,"CLE","NO",22,23],
+[9,"NYG","PHI",19,11],
+[9,"LAR","WAS",20,13],
+[9,"HOU","LAC",44,22],
+[9,"GB","NE",45,27],
+[9,"ARI","SEA",3,17],
+[9,"LV","SF",17,38],
+[9,"TB","CHI",24,27],
+[9,"BUF","MIN",23,6],
+[10,"WAS","NYG",24,21],
+[10,"NE","DET",10,35],
+[10,"KC","ATL",35,13],
+[10,"HOU","CLE",24,27],
+[10,"MIN","GB",30,10],
+[10,"MIA","IND",22,24],
+[10,"CAR","NO",20,17],
+[10,"BUF","NYJ",31,12],
+[10,"JAX","TEN",40,23],
+[10,"LAR","ARI",34,6],
+[10,"SEA","LV",21,13],
+[10,"SF","DAL",46,40],
+[10,"PIT","CIN",18,38],
+[10,"LAC","BAL",23,20],
+[11,"IND","HOU",3,26],
+[11,"MIA","BUF",9,26],
+[11,"BAL","CAR",33,35],
+[11,"NO","CHI",13,21],
+[11,"TEN","DAL",30,51],
+[11,"TB","DET",21,31],
+[11,"ARI","KC",7,34],
+[11,"PIT","PHI",16,19],
+[11,"NYJ","LAC",27,24],
+[11,"LV","DEN",24,38],
+[11,"JAX","NYG",18,23],
+[11,"MIN","SF",10,35],
+[11,"CIN","WAS",20,22],
+[12,"GB","LAR",13,26],
+[12,"CHI","DET",39,35],
+[12,"PHI","DAL",39,38],
+[12,"KC","BUF",10,13],
+[12,"DEN","PIT",5,27],
+[12,"NO","CIN",9,19],
+[12,"BAL","HOU",23,26],
+[12,"NYG","IND",34,30],
+[12,"TEN","JAX",20,37],
+[12,"NYJ","MIA",23,12],
+[12,"ATL","MIN",14,28],
+[12,"NE","LAC",35,10],
+[12,"WAS","ARI",27,17],
+[12,"SEA","SF",17,20],
+[12,"LV","CLE",16,13],
+[12,"CAR","TB",38,20],
+[13,"KC","LAR",17,10],
+[13,"DET","ATL",20,12],
+[13,"JAX","CHI",9,27],
+[13,"CIN","CLE",10,27],
+[13,"GB","NO",33,20],
+[13,"SF","NYG",33,23],
+[13,"LAC","TB",12,20],
+[13,"WAS","TEN",20,27],
+[13,"PHI","ARI",38,39],
+[13,"MIA","DEN",10,41],
+[13,"CAR","MIN",17,30],
+[13,"BUF","NE",24,26],
+[13,"HOU","PIT",10,13],
+[13,"DAL","SEA",10,36],
+[14,"MIN","NE",10,9],
+[14,"TB","BAL",33,32],
+[14,"NO","CAR",35,52],
+[14,"KC","CIN",20,30],
+[14,"ATL","CLE",13,27],
+[14,"TEN","DET",24,31],
+[14,"CHI","MIA",29,23],
+[14,"DEN","NYJ",24,22],
+[14,"IND","PHI",27,0],
+[14,"HOU","WAS",19,22],
+[14,"LAC","LV",41,18],
+[14,"NYG","SEA",10,38],
+[14,"LAR","SF",12,27],
+[14,"BUF","GB",40,37],
+[14,"PIT","JAX",9,27],
+[15,"SF","LAC",31,21],
+[15,"SEA","PHI",25,17],
+[15,"CHI","BUF",28,34],
+[15,"CIN","CAR",20,45],
+[15,"MIA","GB",7,28],
+[15,"JAX","HOU",16,10],
+[15,"CLE","NYG",13,21],
+[15,"BAL","PIT",13,13],
+[15,"NO","TB",32,20],
+[15,"IND","TEN",14,20],
+[15,"ATL","WAS",22,21],
+[15,"NYJ","ARI",35,14],
+[15,"DAL","LAR",23,30],
+[15,"DEN","LV",31,30],
+[15,"DET","MIN",27,24],
+[15,"NE","KC",23,20],
+[16,"HOU","PHI",17,13],
+[16,"GB","CHI",19,21],
+[16,"BUF","DEN",24,20],
+[16,"LAR","SEA",13,20],
+[16,"CIN","IND",41,23],
+[16,"WAS","MIN",17,10],
+[16,"TB","ATL",26,9],
+[16,"CLE","BAL",20,23],
+[16,"LAC","MIA",22,20],
+[16,"ARI","NO",16,41],
+[16,"NE","NYJ",0,34],
+[16,"CAR","PIT",16,6],
+[16,"TEN","LV",10,16],
+[16,"SF","KC",9,20],
+[16,"JAX","DAL",30,24],
+[16,"NYG","DET",10,17],
+[17,"BAL","CIN",null,null,"2026-12-31"],
+[17,"WAS","JAX",null,null,"2027-01-02"],
+[17,"KC","LAC",null,null,"2027-01-02"],
+[17,"NO","ATL",null,null,"2027-01-03"],
+[17,"SEA","CAR",null,null,"2027-01-03"],
+[17,"IND","CLE",null,null,"2027-01-03"],
+[17,"NYG","DAL",null,null,"2027-01-03"],
+[17,"BUF","MIA",null,null,"2027-01-03"],
+[17,"MIN","NYJ",null,null,"2027-01-03"],
+[17,"LAR","TB",null,null,"2027-01-03"],
+[17,"PIT","TEN",null,null,"2027-01-03"],
+[17,"LV","ARI",null,null,"2027-01-03"],
+[17,"DET","CHI",null,null,"2027-01-03"],
+[17,"PHI","SF",null,null,"2027-01-03"],
+[17,"DEN","NE",null,null,"2027-01-03"],
+[17,"HOU","GB",null,null,"2027-01-04"],
+[18,"SF","ARI",null,null,"2027-01-10"],
+[18,"PIT","BAL",null,null,"2027-01-10"],
+[18,"NYJ","BUF",null,null,"2027-01-10"],
+[18,"ATL","CAR",null,null,"2027-01-10"],
+[18,"CLE","CIN",null,null,"2027-01-10"],
+[18,"LAC","DEN",null,null,"2027-01-10"],
+[18,"DET","GB",null,null,"2027-01-10"],
+[18,"TEN","HOU",null,null,"2027-01-10"],
+[18,"JAX","IND",null,null,"2027-01-10"],
+[18,"LV","KC",null,null,"2027-01-10"],
+[18,"SEA","LAR",null,null,"2027-01-10"],
+[18,"CHI","MIN",null,null,"2027-01-10"],
+[18,"MIA","NE",null,null,"2027-01-10"],
+[18,"TB","NO",null,null,"2027-01-10"],
+[18,"PHI","NYG",null,null,"2027-01-10"],
+[18,"DAL","WAS",null,null,"2027-01-10"]], P: [] };
+let DATA = {}, cur = 0, season = 0, T, G, P, E, cache = {}, over, S = { conf: 'AFC', team: '', goal: 1, auto: 1, picks: {}, hist: [], br: {} }, run = 0, PATHS = [], wkPick = 0;
+const $ = i => document.getElementById(i), gid = i => G[i].slice(0, 3).join('-'), ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch {} }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const N = t => T[t].n, full = (t, X = T) => (X[t].p + ' ' + X[t].n).trim(), chip = (t, X = T) => `<span class="chip" style="background:${X[t].k}">${t}</span>`;
+const DIV = t => T[t].c + ' ' + T[t].d, GOAL = () => ({ 1: 'make the playoffs', 2: 'win the ' + DIV(S.team), 4: 'get the No. 1 seed' })[S.goal];
+// "100%" and "0%" are kept for certainties
+const pc = q => q.sure ? '100%' : q.no ? '0%' : q.p > .99 ? '>99%' : q.p < .01 ? '<1%' : Math.round(100 * q.p) + '%';
+const num = w => w % 1 ? Math.floor(w) + '½' : '' + w, many = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
+const nth = n => n + (n > 10 && n < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+const day = d => d ? new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+const picked = () => E.base.map((r, i) => r || S.picks[i] || 0), mine = t => E.open.filter(i => G[i][1] === t || G[i][2] === t);
+function recs(R, t) { let w = 0, l = 0, d = 0; for (const [i, , s] of E.by[t]) { const r = R[i]; if (r) r === 3 ? d++ : r === s ? w++ : l++; } return [w, l, d]; }
+const fr = ([w, l, d]) => `${w}–${l}${d ? '–' + d : ''}`;
+const range = (R, t) => { const [w, l, d] = recs(R, t), left = E.by[t].length - w - l - d; return { lo: w + d / 2, hi: w + d / 2 + left, left, worst: fr([w, l + left, d]), best: fr([w + left, l, d]) }; };
+const lit = ([i, r]) => `${r === 3 ? `${N(G[i][1])} and ${N(G[i][2])} tie` : `<b>${N(G[i][r])}</b> beat ${N(G[i][3 - r])}`} <em>Week ${G[i][0]}</em>`;
+const finished = g => g[3] != null;
+
+// ---- data and seasons ----
+const pack = () => ({ conf: S.conf, team: S.team, goal: S.goal, br: S.br, picks: Object.fromEntries(Object.entries(S.picks).map(([i, r]) => [gid(i), r])) });
+// Picks are kept by game, so a finished game drops its pick and a rescheduled one keeps it
+function open_(s) {
+  season = s; T = teamsFor(s); G = DATA[s].G; P = DATA[s].P; E = makeEngine(T, G, spotsFor(s)); cache = {}; over = !E.open.length; wkPick = 0;
+  const d = over ? { ...ls.get('nflpaths' + s), picks: {} } : ls.get('nflpaths' + s); S.hist = []; S.picks = {}; S.br = d?.br || {};
+  if (d?.team && T[d.team]?.c === d.conf && !(over && s !== cur)) { S.conf = d.conf; S.team = d.team; S.goal = [1, 2, 4].includes(d.goal) ? d.goal : 1; S.auto = 0; }
+  if (T[S.team]?.c !== S.conf) { S.team = E.standings(E.base, S.conf).seeds[over ? 0 : E.spots - 1]; S.auto = 1; }
+  for (const i of E.open) { const r = d?.picks?.[gid(i)]; if ([1, 2, 3].includes(r)) S.picks[i] = r; }
+}
+function setData(D) {
+  DATA = D; const all = Object.keys(D).map(Number).sort((a, b) => b - a); cur = all.find(s => D[s].G.some(finished)) || all[0];
+  $('season').innerHTML = all.map(s => `<option value="${s}">${s} season</option>`).join('');
+  const want = +location.hash.split('-')[1]; open_(D[season] ? season : D[want] ? want : cur); $('season').value = season; history_();
+}
+const thru = () => { const p = DATA[cur].G.filter(finished), w = Math.max(...p.map(g => g[0])), left = DATA[cur].G.some(g => g[0] === w && !finished(g));
+  return DATA[cur].P.some(g => g[0] === 'SB' && finished(g)) ? `The ${cur} season is complete` : DATA[cur].P.some(finished) ? `${cur} playoff results so far` : `${cur} results ${left ? 'so far in' : 'through'} Week ${w}`; };
+const clock = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+async function load() {
+  $('ref').disabled = true; $('lt0').textContent = DATA[cur] ? 'Checking for new scores…' : 'Loading scores…';
+  try {
+    const c = new AbortController(), k = setTimeout(() => c.abort(), 25000), r = await fetch(URL_, { signal: c.signal, cache: 'no-cache' }); if (!r.ok) throw Error(r.status);
+    const D = parseGames(await r.text()); clearTimeout(k); for (const s in D) if (D[s].G.length < 240) delete D[s]; if (!Object.keys(D).length) throw Error('empty');
+    setData(D); ls.set('nflpaths-last', { season: cur, at: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }), G: DATA[cur].G, P: DATA[cur].P }); $('lt0').textContent = `${thru()}. Checked ${clock()}.`;
+  } catch { if (!DATA[cur]) setData({ [SAVED.season]: SAVED }); $('lt0').textContent = `Couldn’t load new scores. Showing the ${cur} season as of ${DATA[cur].at || 'the last check'}.`; }
+  $('ref').disabled = false; route(false); render();
+}
+
+// ---- who is in, who is out ----
+// Exact when few enough games matter to try every combination; otherwise simulated seasons.
+function* analyse(c) {
+  const k = 's' + c, picks = S.picks, get = function* (key, f) { return cache[key] ??= yield* f(); };
+  const ties = {}; for (const i in picks) if (picks[i] === 3) ties[i] = 3;
+  if (E.open.length <= 48) {
+    const a = yield* get(k + JSON.stringify(ties), () => E.scan(c, ties));
+    if (a.key.length <= E.MAXKEY) { const fix = { ...ties }; for (const i in picks) if (!a.key.includes(+i)) fix[i] = picks[i]; return yield* get('t' + c + JSON.stringify(fix), () => E.table(c, fix, a.key)); }
+    const b = yield* get(k + JSON.stringify(picks), () => E.scan(c, picks));
+    if (b.key.length <= E.MAXKEY) return yield* get('t' + c + JSON.stringify(picks), () => E.table(c, picks, b.key));
+    return yield* get('m' + c + JSON.stringify(picks), () => E.sims(c, picks, b.known));
+  }
+  return yield* get('m' + c + JSON.stringify(picks), () => E.sims(c, picks, E.bounds(picked(), c)));
+}
+function getTable(done) {
+  const id = ++run, g = analyse(S.conf); $('bt').textContent = 'Working it out…'; if (!$('ladder').innerHTML) $('ladder').innerHTML = '<p>Working through the remaining games…</p>';
+  (function step() { if (id !== run) return; const t0 = performance.now(); let r; do r = g.next(); while (!r.done && performance.now() - t0 < 30); r.done ? done(r.value) : setTimeout(step); })();
+}
+function status(tb, ms, t) { const p = E.share(tb, ms, t, 1), d = E.share(tb, ms, t, 2); return { p, d, k: d.sure ? 'z' : p.sure ? 'x' : p.no ? 'e' : 'a' }; }
+function why(R, t, s, tb) {
+  const r = range(R, t), oth = E.conf(S.conf).filter(o => o !== t).map(o => [o, range(R, o)]), dv = oth.filter(([o]) => T[o].d === T[t].d), B = E.bounds(R, S.conf)[t];
+  const lose = r.left ? (r.left > 2 ? 'Even losing every game left' : r.left > 1 ? 'Even losing both games' : 'Even losing the last game') + `, the ${N(t)} finish ${r.worst}. ` : `The ${N(t)} finish ${r.worst}. `;
+  if (s.k === 'z') { const m = dv.sort((a, b) => b[1].hi - a[1].hi)[0]; return lose + (m[1].hi < r.lo ? `The closest ${DIV(t)} team, the ${N(m[0])}, can reach only ${num(m[1].hi)} wins.` : `The ${N(m[0])} could match that record, but the ${N(t)} come out ahead on tiebreakers every time.`); }
+  if (s.k === 'x') return lose + (B.near < E.spots && !B.weak ? `Only ${many[B.near]} other ${S.conf} team${B.near === 1 ? '' : 's'} can reach that many wins, and ${many[E.spots]} teams get in.` : 'Others could match that, but they always fall short or lose the tiebreaker.') + (s.d.no ? '' : ` The ${DIV(t)} title is still open.`);
+  if (s.k === 'e') { const k = oth.filter(o => o[1].lo > r.hi).length; return (r.left ? `The best they can finish is ${r.best}. ` : `They finish ${r.best}. `) + (k >= E.spots ? `${k} ${S.conf} teams are already sure to have more wins, and only ${many[E.spots]} get in.` : 'However the other games go, enough teams finish ahead of them on record or tiebreakers to fill the spots.'); }
+  return `They can finish anywhere from ${r.worst} to ${r.best}, which overlaps with other teams chasing the same spots. Their estimated chance of getting in is ${pc(s.p)}.`;
+}
+const LBL = s => ({ z: 'Clinched division', x: 'Clinched playoffs', a: 'Alive, ' + pc(s.p), e: 'Out' })[s.k];
+const level = (st, t) => { const pt = o => st.P(o), at = o => st.seeds.indexOf(o), lev = st.seeds.filter(o => o !== t && pt(o)[1] && pt(o)[0] === pt(t)[0] && pt(o)[1] === pt(t)[1]);
+  return lev.length ? '<h3>Level on record</h3>' + lev.map(o => { const y = st.why(t, o), up = at(t) < at(o) ? t : o, dn = up === t ? o : t, f = v => v === 1 ? '1.000' : v.toFixed(3).slice(1); let r = 'by the multi-team tiebreaker';
+    if (at(up) < E.W && at(dn) >= E.W && T[up].d !== T[dn].d) r = `because they ${over ? 'won' : 'lead'} their division`;
+    else if (y && y.kept[0] === up) { const v = [up, dn].map(x => y.vals[y.teams.indexOf(x)]); r = y.step === 'head-to-head' ? 'on head-to-head results' : y.step === 'point differential' ? 'on point differential' : `on ${y.step}, ${f(v[0])} to ${f(v[1])}`; }
+    return `<p style="margin-top:6px">The ${N(up)} rank${over ? 'ed' : ''} above the ${N(dn)} ${r}.</p>`; }).join('') : ''; };
+const outRow = (o, R) => `<button data-t="${o}" aria-pressed="${o === S.team}">${chip(o)}<span>${N(o)} <span class="sm">${fr(recs(R, o))}</span></span></button>`;
+
+function drawOver() {
+  run++; const t = S.team, R = E.base, st = E.standings(R, S.conf), sd = seedList(E, T, P, R, S.conf), rest = st.seeds.filter(o => !sd.includes(o)), k = sd.indexOf(t);
+  $('lt').textContent = `${season} ${S.conf} standings`; $('li').textContent = 'Tap a team to see how its season ended.';
+  $('ladder').innerHTML = sd.map((o, i) => `<button class="row" data-t="${o}" aria-pressed="${o === t}"><span class="sd">${i + 1}</span>${chip(o)}<span><b>${N(o)}</b><span class="rc">${fr(recs(R, o))}</span></span><span class="st">${i < E.W ? 'Won ' + T[o].d : 'Wild card'}</span></button>`).join('') + '<div class="cut">Playoff line</div>';
+  $('eh').textContent = 'Missed the playoffs'; $('outs').innerHTML = rest.map(o => outRow(o, R)).join('');
+  const nm = { WC: 'Wild card', DIV: 'Divisional', CON: S.conf + ' championship', SB: 'Super Bowl' }, gs = P.filter(g => (g[1] === t || g[2] === t) && finished(g)), last = gs[gs.length - 1], won = g => (g[1] === t) === g[3] > g[4], champ = last && last[0] === 'SB' && won(last);
+  $('tn').textContent = full(t); $('tr').textContent = `${fr(recs(R, t))}, ${DIV(t)}, ${season} season`;
+  $('ver').textContent = k < 0 ? 'Missed the playoffs' : champ ? 'Won the Super Bowl' : last && !won(last) ? (last[0] === 'SB' ? 'Lost the Super Bowl' : `Lost in the ${{ WC: 'wild card round', DIV: 'divisional round', CON: nm.CON }[last[0]]}`) : 'Made the playoffs';
+  const lastIn = sd[E.spots - 1], a = st.P(t)[0], b = st.P(lastIn)[0];
+  $('why').textContent = k >= 0 ? (k < E.W ? `They won the ${DIV(t)} and were the No. ${k + 1} seed.` : `They got in as a wild card, the No. ${k + 1} seed.`) : `The last ${S.conf} spot went to the ${N(lastIn)} at ${fr(recs(R, lastIn))}. ` + (a === b ? `The ${N(t)} had the same record and lost out on a tiebreaker.` : a > b ? `The ${N(t)} had as many wins or more, but division winners get in first.` : '');
+  $('story').innerHTML = gs.map(g => { const h = g[2] === t, o = h ? g[1] : g[2]; return `<div><span>${nm[g[0]]}</span><b>${won(g) ? 'Beat' : 'Lost to'} ${N(o)}, ${Math.max(g[3], g[4])}–${Math.min(g[3], g[4])}</b></div>`; }).join('');
+  $('goal').hidden = true; $('ownbox').innerHTML = $('paths').innerHTML = ''; $('tb').innerHTML = level(st, t);
+  $('gh').textContent = `${season} games`; $('gint').textContent = 'Final scores from the regular season, week by week.'; $('wks').innerHTML = $('wks2').innerHTML = ''; $('more').hidden = $('wl').hidden = true; results();
+}
+
+function draw(tb) {
+  if (S.auto) { S.auto = 0; const l = E.live(tb, S.picks); S.goal = [1, 2, 4].find(g => { const q = E.share(tb, l, S.team, g); return !q.sure && !q.no; }) || 1; }
+  const t = S.team, R = picked(), ms = E.live(tb, S.picks), st = E.standings(R, S.conf), stat = {}, np = Object.keys(S.picks).length, begun = E.base.some(Boolean);
+  E.conf(S.conf).forEach(o => stat[o] = status(tb, ms, o));
+  const al = st.seeds.map((o, i) => [o, i]).filter(([o, i]) => i < E.spots || stat[o].k !== 'e');
+  const me = range(R, t), NG = Math.max(...E.conf(S.conf).map(o => E.by[o].length));
+  const axis = `<div class="axis"><p><span><i class="won"></i>Wins already banked</span><span><i class="may"></i>Still possible</span></p><div aria-hidden="true">${Array.from({ length: NG }, (_, k) => `<span class="${k + 1 >= me.lo && k + 1 <= me.hi ? 'on' : ''}">${k + 1}</span>`).join('')}</div></div>`; $('ladder').style.setProperty('--n', NG);
+  $('lt').textContent = S.conf + (np ? ' with your picks' : begun ? ' if the season ended today' : ' before Week 1'); $('eh').textContent = 'Eliminated';
+  $('li').textContent = 'Tap a team to see why its spot is safe, open or gone. The scale counts wins. In each bar, the first number is the fewest wins the team can finish with and the second is the most. Yellow numbers on the scale are the selected team’s range.';
+  const row = (o, i) => { const r = range(R, o); return `<button class="row" data-t="${o}" aria-pressed="${o === t}"><span class="sd">${i + 1}</span>${chip(o)}<span><b>${N(o)}</b><span class="rc">${fr(recs(R, o))}</span></span><span class="st ${stat[o].k === 'a' ? 'a' : 'ok'}">${LBL(stat[o])}</span><span class="tr" role="img" aria-label="At least ${num(r.lo)}, at most ${num(r.hi)} wins"><i class="won" style="left:0;width:${100 * r.lo / NG}%">${r.lo ? `<b>${num(r.lo)}</b>` : ''}</i>${r.left ? `<i class="may" style="left:${100 * r.lo / NG}%;width:${100 * r.left / NG}%"><b>${num(r.hi)}</b></i>` : ''}</span></button>`; };
+  $('ladder').innerHTML = axis + al.filter(a => a[1] < E.spots).map(a => row(...a)).join('') + '<div class="cut">Playoff line</div>' + al.filter(a => a[1] >= E.spots).map(a => row(...a)).join('');
+  const gone = st.seeds.filter((o, i) => i >= E.spots && stat[o].k === 'e'); $('eh').hidden = !gone.length; $('outs').innerHTML = gone.map(o => outRow(o, R)).join('');
+  // team
+  const s = stat[t], sh = E.share(tb, ms, t, S.goal), seed = st.seeds.indexOf(t) + 1, own = mine(t).filter(i => !S.picks[i]), isWin = (i, m) => tb.res(i, m) === (G[i][2] === t ? 2 : 1), hit = m => { let k = 0; for (const i of own) if (isWin(i, m)) k++; return k; }, has = own.every(i => tb.bits.includes(i));
+  $('tn').textContent = full(t); $('tr').textContent = `${fr(recs(R, t))}, ${DIV(t)}, ${seed <= E.spots ? 'seed ' + seed : nth(seed) + ' in ' + S.conf}`; $('story').innerHTML = '';
+  const ctl = tb.exact && s.k === 'a' && has && own.length && E.share(tb, ms.filter(m => hit(m) === own.length), t, 1).sure;
+  $('ver').textContent = { z: `Clinched the ${DIV(t)}`, x: 'Clinched a playoff spot', e: 'Eliminated', a: !tb.exact ? `Still alive, about ${pc(s.p)} to get in` : ctl ? 'Still alive, and winning out gets them in' : 'Still alive, but they need help' }[s.k];
+  $('why').textContent = why(R, t, s, tb); $('goal').hidden = false; [1, 2, 4].forEach(g => $('g' + g).setAttribute('aria-pressed', g === S.goal));
+  const set = sh.sure || sh.no, rr = recs(R, t); let h = '';
+  const bars = (l, note) => `<h3 style="margin-top:0">${note[0]}</h3><p class="sm dim">${note[1]}</p>` + l.map(([n, q]) => `<div class="own"><span>${n}<b>${pc(q)}</b></span><div><i style="width:${100 * q.p}%"></i></div></div>`).join('');
+  if (set) h = `<p><b>${sh.sure ? 'Already certain to ' : 'Can no longer '}${GOAL()}.</b></p>`;
+  else if (has && own.length) {
+    const grp = Array.from({ length: own.length + 1 }, () => []); for (const m of ms) grp[hit(m)].push(m);
+    const rec_ = i => fr([rr[0] + i, rr[1] + own.length - i, rr[2]]), nm = own.length === 2 ? ['Lose both', 'Split', 'Win both'] : own.length === 1 ? ['Lose', 'Win'] : null;
+    const l = grp.map((g, i) => [nm ? `${nm[i]} (${rec_(i)})` : `Finish ${rec_(i)}`, g.length >= (tb.exact ? 1 : 40) && E.share({ ...tb, known: { [t]: {} } }, g, t, S.goal)]).filter(x => x[1]).reverse();
+    h = bars(l, own.length < 3 ? ['What their own games do', `Left: ${own.map(i => `${G[i][2] === t ? 'vs' : 'at'} ${N(G[i][2] === t ? G[i][1] : G[i][2])} (Week ${G[i][0]})`).join(', ')}. Bars show their chance to ${GOAL()}.`] : ['What record it takes', `Their estimated chance to ${GOAL()} at each final record. Records they rarely reach are left out.`]); }
+  $('ownbox').innerHTML = h;
+  // what has to happen
+  const swing = i => { const q = [1, 2].map(x => E.share(tb, ms.filter(m => tb.res(i, m) === x), t, S.goal).p); return [q[0] - q[1], q]; }, wk1 = Math.min(...E.open.map(i => G[i][0])), nextWk = Math.min(...E.open.filter(i => !S.picks[i]).map(i => G[i][0]));
+  let ph = ''; PATHS = [];
+  if (!set && !tb.exact) {
+    const l = E.open.filter(i => G[i][0] === nextWk && !S.picks[i]).map(i => [i, ...swing(i)]).filter(x => Math.abs(x[1]) > .035).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 6);
+    ph = `<h3>Week ${nextWk} games that matter most to them</h3>` + (l.length ? '<p class="sm dim">The result that helps, and how their chance changes.</p>' + l.map(([i, d, q]) => { const r = d > 0 ? 1 : 2; return `<div class="big"><span><b>${N(G[i][r])}</b> beat ${N(G[i][3 - r])}</span><span><b>${pc({ p: q[r - 1] })}</b> <span class="dim sm">instead of ${pc({ p: q[2 - r] })}</span></span></div>`; }).join('') : '<p>No single game that week moves their chance much.</p>')
+      + `<p class="sm dim" style="margin-top:12px">Exact lists of what has to happen appear once few enough games matter, usually in the last week or two. Picking games gets you there sooner.</p>`;
+  } else if (!set) for (const want of [true, false]) {
+    const p = E.paths(tb, ms, S.picks, t, S.goal, want), isOwn = ([i]) => G[i][1] === t || G[i][2] === t, late = l => l.some(x => G[x[0]][0] > wk1), endWk = Math.max(...E.open.map(i => G[i][0]));
+    const all = p.list.map(l => [...p.must, ...l].sort((a, b) => isOwn(b) - isOwn(a) || G[a[0]][0] - G[b[0]][0])).sort((a, b) => late(a) - late(b) || a.length - b.length || b.filter(isOwn).length - a.filter(isOwn).length);
+    const item = l => { const n = PATHS.push(l) - 1; return `<div class="path"><ul>${l.map(x => `<li>${lit(x)}</li>`).join('')}${want && !late(l) && wk1 < endWk ? `<li class="wk">Settles it in Week ${wk1}</li>` : ''}</ul><button class="btn" data-p="${n}">Try it</button></div>`; };
+    ph += `<h3>${want ? `How they ${GOAL()}` : S.goal === 1 ? 'How they miss out' : 'How they fall short'}</h3>` + (!all.length ? '<p>It takes a longer chain of results than fits here. Use the Games tab to explore it.</p>'
+      : `<p class="sm dim">${all.length > 1 ? 'Any one of these is enough by itself.' : all[0].length > 1 ? 'All of these have to happen.' : 'It comes down to one result.'}</p>` + all.slice(0, 4).map(item).join('') + (all.length > 4 ? `<details><summary>Show ${all.length - 4} more</summary>${all.slice(4).map(item).join('')}</details>` : '')); }
+  $('paths').innerHTML = ph; $('tb').innerHTML = begun ? level(st, t) : '';
+  // games
+  const game = (i, eff) => { const [, a, b, , , d] = G[i], v = S.picks[i]; let n = '';
+    if (eff && !v && !set && tb.bits.includes(i)) { const [x] = swing(i); n = Math.abs(x) < (tb.exact ? .0005 : .035) ? `${tb.exact ? 'No' : 'Little'} effect on the ${N(t)}` : `Helps the ${N(t)}: <b>${N(x > 0 ? a : b)} win</b>`; }
+    const btn = (r, x) => `<button data-g="${i}" data-r="${r}" aria-pressed="${v === r}">${x}</button>`; return `<div class="gm"><div class="pk">${btn(1, chip(a) + `<span>${N(a)}</span>`)}${btn(3, 'Tie')}${btn(2, chip(b) + `<span>${N(b)}</span>`)}</div><p class="dim"><span>${n}</span><span>${day(d)}</span></p></div>`; };
+  const wkn = [...new Set(E.open.map(i => G[i][0]))].sort((a, b) => a - b), wk = (l, eff) => wkn.filter(w => l.some(i => G[i][0] === w)).map(w => `<div><h3 style="margin-bottom:8px">Week ${w}</h3>${l.filter(i => G[i][0] === w).map(i => game(i, eff)).join('')}</div>`).join('');
+  $('gh').textContent = 'Pick the remaining games'; $('wl').hidden = tb.exact; const how = 'Home teams are on the right. Tap a winner; tap again to clear it.';
+  if (tb.exact) { const key = E.open.filter(i => tb.bits.includes(i) || S.picks[i]), fx = E.open.filter(i => !key.includes(i)); $('gint').textContent = `These ${key.length} games can still move the ${S.conf} race, or are ones you’ve picked. ${how}`; $('wks').innerHTML = wk(key, true); $('wks2').innerHTML = wk(fx, false); $('more').hidden = !fx.length; }
+  else { if (!wkn.includes(wkPick)) wkPick = wk1; $('wsel').innerHTML = wkn.map(w => `<option ${w === wkPick ? 'selected' : ''}>${w}</option>`).join(''); const l = E.open.filter(i => G[i][0] === wkPick), half = Math.ceil(l.length / 2); $('gint').textContent = how; $('wks').innerHTML = [l.slice(0, half), l.slice(half)].map(x => `<div>${x.map(i => game(i, true)).join('')}</div>`).join(''); $('more').hidden = true; }
+  results(); $('bt').textContent = `${N(t)}: ${LBL(s).toLowerCase()}. ${np} pick${np === 1 ? '' : 's'}.`; $('undo').disabled = !S.hist.length;
+}
+function results() { const w = [...new Set(G.filter(finished).map(g => g[0]))].sort((a, b) => b - a), was = +$('rsel').value, v = $('rsel').dataset.s == season && w.includes(was) ? was : w[0]; $('fins').hidden = !w.length; $('rsel').dataset.s = season;
+  $('rsel').innerHTML = w.map(x => `<option value="${x}" ${x === v ? 'selected' : ''}>Week ${x}</option>`).join(''); const tm = (t, a, b) => a > b ? `<b>${N(t)} ${a}</b>` : `${N(t)} ${a}`; $('res').innerHTML = G.filter(g => g[0] === v && finished(g)).map(g => `<div class="fin"><span>${tm(g[1], g[3], g[4])}, ${tm(g[2], g[4], g[3])}</span><span class="dim sm">${day(g[5])}</span></div>`).join(''); }
+
+// ---- bracket ----
+const same = (g, r, a, b) => g[0] === r && ((g[1] === a && g[2] === b) || (g[1] === b && g[2] === a)), bk = (r, a, b) => r + ':' + [a, b].sort().join('-');
+function winner(r, a, b) { if (!a || !b) return null; const g = P.find(x => same(x, r, a, b)); if (g && finished(g) && g[3] !== g[4]) return g[3] > g[4] ? g[1] : g[2]; const v = S.br[bk(r, a, b)]; return v === a || v === b ? v : null; }
+// Each round is a list of [road team, home team]. After round one the top seed left hosts the lowest left.
+function sides(c) {
+  const sd = seedList(E, T, P, picked(), c), n = E.spots, bye = n === 7 ? 1 : 2, by = l => l.sort((a, b) => sd.indexOf(a) - sd.indexOf(b)), WC = Array.from({ length: (n - bye) / 2 }, (_, k) => [sd[n - 1 - k], sd[bye + k]]), w = WC.map(m => winner('WC', ...m));
+  let D = [[null, sd[0]], [null, bye > 1 ? sd[1] : null]]; if (w.every(Boolean)) { const l = by([...sd.slice(0, bye), ...w]); D = [[l[3], l[0]], [l[2], l[1]]]; }
+  const d = D.map(m => winner('DIV', ...m)), Cn = [d.every(Boolean) ? by([...d]).reverse() : [null, null]]; return { sd, bye, WC, D, C: Cn, champ: winner('CON', ...Cn[0]) };
+}
+function drawBracket() {
+  const X = { AFC: sides('AFC'), NFC: sides('NFC') }, np = Object.keys(S.picks).length;
+  const match = (r, [a, b], hint) => { const w = winner(r, a, b), g = a && b && P.find(x => same(x, r, a, b)), done = g && finished(g);
+    const side = (t, h) => t ? `<button class="${T[t].c}${w && w !== t ? ' lost' : ''}" data-b="${bk(r, a || '', b || '')}" data-w="${t}" aria-pressed="${w === t}" ${done || !a || !b ? 'disabled' : ''}><span class="sd">${X[T[t].c].sd.indexOf(t) + 1}</span>${chip(t)}<span>${N(t)}</span><span>${done ? g[g[1] === t ? 3 : 4] : ''}</span></button>` : `<div class="tbd">${h}</div>`, note = g ? (done ? (season === cur && !P.some(x => x[0] === 'SB' && finished(x)) ? 'Final' : '') : day(g[5])) : '';
+    return `<div class="mt">${side(a, hint[0])}${side(b, hint[1])}${note ? `<p>${note}</p>` : ''}</div>`; };
+  const half = c => { const x = X[c]; return `<div class="side ${c}"><div class="rd"><h3>${c} wild card</h3><div>${x.WC.map(m => match('WC', m, [])).join('')}${x.sd.slice(0, x.bye).map((t, i) => `<div class="bye"><b>${i + 1}</b><span><b>${N(t)}</b> ${over ? 'skipped' : 'skip'} this round</span></div>`).join('')}</div></div>`
+    + `<div class="rd"><h3>${c} divisional</h3><div>${match('DIV', x.D[0], ['Lowest seed left', ''])}${match('DIV', x.D[1], ['Wild card winner', 'Wild card winner'])}</div></div><div class="rd"><h3>${c} championship</h3><div>${match('CON', x.C[0], ['Divisional winner', 'Divisional winner'])}</div></div></div>`; };
+  const f = [X.AFC.champ, X.NFC.champ], ch = winner('SB', ...f), real = ch && P.find(g => same(g, 'SB', ...f) && finished(g)), allDone = !!real;
+  $('br').innerHTML = half('AFC') + `<div class="rd sb"><h3>Super Bowl</h3><div>${match('SB', f, ['AFC champion', 'NFC champion'])}</div><p id="champ">${ch ? `${full(ch)} ${real ? 'won it all' : 'win it all in your bracket'}` : ''}</p></div>` + half('NFC');
+  $('bh').textContent = over ? `${season} playoff bracket` : 'Projected bracket'; $('btools').hidden = allDone;
+  $('bi').textContent = allDone ? `Seeds are beside each team. The Super Bowl was played on ${new Date(real[5] + 'T12:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}. Outside the Super Bowl, the home team is on the bottom.` : (over ? 'The field is set. ' : `This is the field ${np ? 'with your picks' : 'if the season ended today'}, and it updates as games finish. `) + 'Tap a team to send it through. The home team is on the bottom. After the wild card round, the top seed always plays the lowest seed left.';
+}
+function chalk() { for (let n = 0; n < 3; n++) for (const c of ['AFC', 'NFC']) { const x = sides(c); for (const [r, l] of [['WC', x.WC], ['DIV', x.D], ['CON', x.C]]) for (const [a, b] of l) if (a && b && !winner(r, a, b)) S.br[bk(r, a, b)] = b; } }
+function history_() { const l = Object.keys(DATA).map(Number).sort((a, b) => b - a).map(s => [s, DATA[s].P.find(g => g[0] === 'SB' && finished(g))]).filter(x => x[1]); $('hd').hidden = !l.length;
+  $('hist').innerHTML = l.map(([s, g]) => { const X = teamsFor(s), a = g[3] > g[4], w = g[a ? 1 : 2], o = g[a ? 2 : 1]; return `<button data-s="${s}"><b>${s}</b>${chip(w, X)}<span><b>${full(w, X)}</b><br><span class="dim sm">beat ${X[o].n}, ${Math.max(g[3], g[4])}–${Math.min(g[3], g[4])}</span></span></button>`; }).join(''); }
+
+// ---- page ----
+const V = ['standings', 'team', 'games', 'bracket'], cv = () => document.documentElement.dataset.view, go = (v, s = season) => { const h = v + (s === cur ? '' : '-' + s); if (location.hash.slice(1) === h) route(true); else location.hash = h; };
+function view(v, top) { document.documentElement.dataset.view = v; document.querySelectorAll('nav button').forEach(b => b.dataset.v === v || (v === 'team' && b.dataset.v === 'standings' && innerWidth >= 960) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); if (top) scrollTo(0, 0); bar(); }
+const bar = () => $('bar').hidden = over || cv() === 'bracket' || !(Object.keys(S.picks).length || S.hist.length);
+function render() {
+  document.body.className = document.body.dataset.conf = S.conf; ['AFC', 'NFC'].forEach(c => $('c' + c).setAttribute('aria-pressed', c === S.conf)); document.querySelectorAll('#hist button').forEach(b => b.setAttribute('aria-current', +b.dataset.s === season));
+  const a = document.activeElement?.dataset, sel = a?.g ? `[data-g="${a.g}"][data-r="${a.r}"]` : a?.t ? `[data-t="${a.t}"]` : a?.w ? `[data-b="${a.b}"][data-w="${a.w}"]` : null, refocus = () => sel && document.querySelector(sel)?.focus({ preventScroll: true });
+  drawBracket(); bar(); if (over) drawOver(); else getTable(tb => { draw(tb); refocus(); }); refocus(); if (season >= cur) ls.set('nflpaths' + season, pack());
+}
+const save = () => S.hist.push({ ...S.picks });
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (b.id === 'ref') return void load(); if (!E) return;
+  if (d.v) return void go(d.v); if (d.s) return void go('bracket', +d.s);
+  if (b.id === 'cAFC' || b.id === 'cNFC') { S.conf = b.id.slice(1); S.team = E.standings(picked(), S.conf).seeds[over ? 0 : E.spots - 1]; S.auto = 1; }
+  else if (d.t) { S.team = d.t; S.auto = 1; if (innerWidth < 960) go('team'); }
+  else if (/^g[124]$/.test(b.id)) S.goal = +b.id[1];
+  else if (d.g) { save(); S.picks[d.g] === +d.r ? delete S.picks[d.g] : S.picks[d.g] = +d.r; }
+  else if (d.p) { save(); PATHS[d.p].forEach(([i, r]) => S.picks[i] = r); }
+  else if (d.b) S.br[d.b] === d.w ? delete S.br[d.b] : S.br[d.b] = d.w;
+  else if (b.id === 'chalk') chalk(); else if (b.id === 'bclr') S.br = {};
+  else if (b.id === 'undo') { if (S.hist.length) S.picks = S.hist.pop(); } else if (b.id === 'reset') { save(); S.picks = {}; } else return;
+  render();
+});
+$('season').onchange = e => { const s = +e.target.value; go(DATA[s].G.every(finished) ? 'bracket' : cv(), s); };
+$('wsel').onchange = e => { wkPick = +e.target.value; render(); }; $('rsel').onchange = results;
+// The address holds the view and, for past seasons, the year: #bracket-2007
+function route(top) { if (!E) return; const [h, y] = location.hash.slice(1).split('-'), s = DATA[+y] ? +y : cur; if (s !== season) { open_(s); $('season').value = s; render(); } view(V.includes(h) ? h : over ? 'bracket' : 'standings', top); }
+addEventListener('hashchange', () => route(true));
+const last = ls.get('nflpaths-last'); if (last?.G && last.season >= SAVED.season) { setData({ [last.season]: last }); route(); render(); }
+load();
+}
+</script></body></html>
