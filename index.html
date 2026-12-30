@@ -119,7 +119,7 @@ footer{border-top:1px solid var(--line);padding-block:18px;color:var(--dim);font
 <p>The four division winners in each conference take the top four seeds, in order of record. The three best records among everyone else take seeds 5 to 7. Only the No. 1 seed skips the first round. From 2002 to 2019 there were two wild cards and the top two seeds skipped the first round; before 2002, three divisions and three wild cards.</p>
 <h3>What the labels mean</h3><p><b>Clinched division:</b> first in its division whatever happens. <b>Clinched playoffs:</b> always in the top seven, but the division or seed is open. <b>Alive:</b> in for some combinations of results. <b>Eliminated:</b> out in every combination.</p>
 <h3>When teams finish level</h3><ol><li>Head-to-head results</li><li>Division record, if they share a division</li><li>Common opponents, then conference record (for wild cards, conference record comes first)</li><li>Strength of victory: the combined record of teams they beat</li><li>Strength of schedule</li></ol></details></section>
-<section id="team"><h2 id="tn"></h2><p id="tr" class="dim"></p><p id="ver"></p><p id="why"></p><div id="story"></div>
+<section id="team"><h2 id="tn"></h2><p id="tr" class="dim"></p><p id="rp" style="margin-top:12px"><a class="btn" id="rl" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;text-decoration:none">Roster on ESPN</a></p><p id="ver"></p><p id="why"></p><div id="story"></div>
 <div class="seg" id="goal" role="group" aria-label="Goal"><button id="g1">Playoffs</button><button id="g2">Division</button><button id="g4">No. 1 seed</button></div>
 <div id="ownbox"></div><div id="paths"></div><div id="tb"></div></section>
 <section id="games"><h2 id="gh"></h2><p style="max-width:66ch;margin-top:8px" id="gint"></p><label id="wl" hidden style="display:block;margin-top:14px"><span class="dim sm">Week</span> <select id="wsel"></select></label><div class="wks" id="wks"></div>
@@ -752,7 +752,10 @@ function history_() { const l = Object.keys(DATA).map(Number).sort((a, b) => b -
 const V = ['standings', 'team', 'games', 'bracket'], cv = () => document.documentElement.dataset.view, go = (v, s = season) => { const h = v + (s === cur ? '' : '-' + s); if (location.hash.slice(1) === h) route(true); else location.hash = h; };
 function view(v, top) { document.documentElement.dataset.view = v; document.querySelectorAll('nav button').forEach(b => b.dataset.v === v || (v === 'team' && b.dataset.v === 'standings' && innerWidth >= 960) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); if (top) scrollTo(0, 0); bar(); }
 const bar = () => $('bar').hidden = over || cv() === 'bracket' || !(Object.keys(S.picks).length || S.hist.length);
+// ESPN's current roster page for a team. Its codes match these except Washington's.
+function rosterLink() { const t = S.team, p = TEAMS[t]; $('rp').hidden = season < cur || !p; if (p) { $('rl').href = `https://www.espn.com/nfl/team/roster/_/name/${t === 'WAS' ? 'wsh' : t.toLowerCase()}/${full(t, TEAMS).toLowerCase().replace(/ /g, '-')}`; $('rl').setAttribute('aria-label', `${full(t, TEAMS)} roster on ESPN`); } }
 function render() {
+  rosterLink();
   document.body.className = document.body.dataset.conf = S.conf; ['AFC', 'NFC'].forEach(c => $('c' + c).setAttribute('aria-pressed', c === S.conf)); document.querySelectorAll('#hist button').forEach(b => b.setAttribute('aria-current', +b.dataset.s === season));
   const a = document.activeElement?.dataset, sel = a?.g ? `[data-g="${a.g}"][data-r="${a.r}"]` : a?.t ? `[data-t="${a.t}"]` : a?.w ? `[data-b="${a.b}"][data-w="${a.w}"]` : null, refocus = () => sel && document.querySelector(sel)?.focus({ preventScroll: true });
   drawBracket(); bar(); if (over) drawOver(); else getTable(tb => { draw(tb); refocus(); }); refocus(); if (season >= cur) ls.set('nflpaths' + season, pack());
