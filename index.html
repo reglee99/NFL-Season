@@ -45,7 +45,7 @@ section{display:none;padding-block:24px}
 
 /* standings: two lines a team on a phone */
 .row{display:grid;grid-template-columns:24px 46px minmax(0,1fr) auto;gap:2px 10px;align-items:center;width:100%;text-align:left;padding:9px 8px;border-radius:8px;border-bottom:1px solid var(--line)}
-.row .sd{font:700 24px/1 "Barlow Condensed","Arial Narrow",sans-serif}.row b{font-size:18px}.row .rc{white-space:nowrap;margin-left:8px;color:var(--dim)}
+.row .sd{font:700 24px/1 "Barlow Condensed","Arial Narrow",sans-serif}.row b{font-size:18px}.dv{display:block;font-size:14px;line-height:1.2;color:var(--dim)}[aria-pressed=true] .dv{color:#171413}.outs button{padding-block:5px;line-height:1.25}.row .rc{white-space:nowrap;margin-left:8px;color:var(--dim)}
 .st{font-size:15px;font-weight:600;text-align:right}.st.a{color:var(--ct)}.st.ok{color:var(--in)}
 .row[aria-pressed=true]{background:var(--flag);color:#171413}.row[aria-pressed=true] :is(.rc,.st){color:#171413}
 .axis{position:sticky;top:0;z-index:4;background:var(--bg);padding:6px 8px;border-bottom:2px solid var(--ink)}.axis p{font-size:14px;font-weight:600;display:flex;flex-wrap:wrap;gap:0 14px;margin-bottom:4px}
@@ -626,18 +626,38 @@ function why(R, t, s, tb) {
   if (s.k === 'e') { const k = oth.filter(o => o[1].lo > r.hi).length; return (r.left ? `The best they can finish is ${r.best}. ` : `They finish ${r.best}. `) + (k >= E.spots ? `${k} ${S.conf} teams are already sure to have more wins, and only ${many[E.spots]} get in.` : 'However the other games go, enough teams finish ahead of them on record or tiebreakers to fill the spots.'); }
   return `They can finish anywhere from ${r.worst} to ${r.best}, which overlaps with other teams chasing the same spots. Their estimated chance of getting in is ${pc(s.p)}.`;
 }
+// Why the division or the top seed is settled. (The playoff spot itself is explained by why.)
+function reason(R, t, goal, s, sh, tb, ms) {
+  const me = range(R, t), oth = E.conf(S.conf).filter(o => o !== t && (goal === 4 || T[o].d === T[t].d)).map(o => [o, range(R, o)]), list = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' or ' + l[l.length - 1];
+  if (sh.sure) { if (goal !== 4) return ''; const m = oth.sort((a, b) => b[1].hi - a[1].hi)[0]; return m[1].hi < me.lo ? `The closest ${S.conf} team, the ${N(m[0])}, can reach only ${num(m[1].hi)} wins, and the ${N(t)} are sure of at least ${num(me.lo)}.` : `The ${N(m[0])} could match their record, but the ${N(t)} come out ahead on tiebreakers every time.`; }
+  if (goal === 4 && s.d.no) return `Only a division winner can be the No. 1 seed, and the ${N(t)} can’t win the ${DIV(t)}. ` + reason(R, t, 2, s, sh, tb, ms);
+  const best = oth.sort((a, b) => b[1].lo - a[1].lo || b[1].hi - a[1].hi)[0], [o, b] = best;
+  if (b.lo > me.hi) return `The ${N(o)} are sure of at least ${num(b.lo)} wins, and the most the ${N(t)} can reach is ${num(me.hi)}.`;
+  // Who takes it in the outcomes where this team does as well as it can
+  const own = mine(t).filter(i => !S.picks[i] && tb.bits.includes(i)), top = ms.filter(m => own.every(i => tb.res(i, m) === (G[i][2] === t ? 2 : 1))), who = tb.exact ? oth.map(x => x[0]).filter(x => top.some(m => tb.tab[x][m] & (goal === 4 ? 12 : 2))) : [];
+  let h = '';
+  if (b.lo === me.hi) { h = `The most the ${N(t)} can reach is ${num(me.hi)} wins, and the ${N(o)} are sure of at least that many. `;
+    const met = E.by[t].filter(g => g[1] === o), w = met.map(([i, , side]) => R[i] === 3 ? .5 : R[i] === side ? 1 : 0).reduce((x, y) => x + y, 0);
+    if (met.length && met.every(g => R[g[0]]) && w < met.length / 2) h += `If they finish level, the ${N(o)} have the head-to-head tiebreaker. `;
+    const bit = goal === 4 ? 12 : 2, rest = tb.exact ? oth.map(x => x[0]).filter(x => x !== o && ms.some(m => tb.tab[x][m] & bit)) : [];
+    if (rest.length === 1 && range(R, rest[0]).hi === me.hi) { // all three level: this team and the other win out, the leader loses out
+      const x = rest[0], all = (q, m, win) => mine(q).every(i => S.picks[i] || !tb.bits.includes(i) || (tb.res(i, m) === (G[i][2] === q ? 2 : 1)) === win), tie = ms.filter(m => all(t, m, true) && all(x, m, true) && all(o, m, false)), w = [o, x].find(q => tie.length && tie.every(m => tb.tab[q][m] & bit && !(tb.tab[q][m] & 8)));
+      if (w) h += `If the ${N(x)} are level with them too, the ${N(w)} win the three-way tiebreaker. `; }
+    return h + (rest.length ? `Whenever the ${N(o)} don’t get it, the ${list(rest.map(N))} do.` : ''); }
+  return who.length ? `Even if the ${N(t)} win every game they have left, the ${list(who.map(N))} always finish ahead of them, on record or a tiebreaker.` : 'However the remaining games go, another team always finishes ahead of them, on record or a tiebreaker.';
+}
 const LBL = s => ({ z: 'Clinched division', x: 'Clinched playoffs', a: 'Alive, ' + pc(s.p), e: 'Out' })[s.k];
 const level = (st, t) => { const pt = o => st.P(o), at = o => st.seeds.indexOf(o), lev = st.seeds.filter(o => o !== t && pt(o)[1] && pt(o)[0] === pt(t)[0] && pt(o)[1] === pt(t)[1]);
   return lev.length ? '<h3>Level on record</h3>' + lev.map(o => { const y = st.why(t, o), up = at(t) < at(o) ? t : o, dn = up === t ? o : t, f = v => v === 1 ? '1.000' : v.toFixed(3).slice(1); let r = 'by the multi-team tiebreaker';
     if (at(up) < E.W && at(dn) >= E.W && T[up].d !== T[dn].d) r = `because they ${over ? 'won' : 'lead'} their division`;
     else if (y && y.kept[0] === up) { const v = [up, dn].map(x => y.vals[y.teams.indexOf(x)]); r = y.step === 'head-to-head' ? 'on head-to-head results' : y.step === 'point differential' ? 'on point differential' : `on ${y.step}, ${f(v[0])} to ${f(v[1])}`; }
     return `<p style="margin-top:6px">The ${N(up)} rank${over ? 'ed' : ''} above the ${N(dn)} ${r}.</p>`; }).join('') : ''; };
-const outRow = (o, R) => `<button data-t="${o}" aria-pressed="${o === S.team}">${chip(o)}<span>${N(o)} <span class="sm">${fr(recs(R, o))}</span></span></button>`;
+const outRow = (o, R) => `<button data-t="${o}" aria-pressed="${o === S.team}">${chip(o)}<span>${N(o)} <span class="sm">${fr(recs(R, o))}</span><span class="dv">${DIV(o)}</span></span></button>`;
 
 function drawOver() {
   run++; const t = S.team, R = E.base, st = E.standings(R, S.conf), sd = seedList(E, T, P, R, S.conf), rest = st.seeds.filter(o => !sd.includes(o)), k = sd.indexOf(t);
   $('lt').textContent = `${season} ${S.conf} standings`; $('li').textContent = 'Tap a team to see how its season ended.';
-  $('ladder').innerHTML = sd.map((o, i) => `<button class="row" data-t="${o}" aria-pressed="${o === t}"><span class="sd">${i + 1}</span>${chip(o)}<span><b>${N(o)}</b><span class="rc">${fr(recs(R, o))}</span></span><span class="st">${i < E.W ? 'Won ' + T[o].d : 'Wild card'}</span></button>`).join('') + '<div class="cut">Playoff line</div>';
+  $('ladder').innerHTML = sd.map((o, i) => `<button class="row" data-t="${o}" aria-pressed="${o === t}"><span class="sd">${i + 1}</span>${chip(o)}<span><b>${N(o)}</b><span class="rc">${fr(recs(R, o))}</span><span class="dv">${DIV(o)}</span></span><span class="st">${i < E.W ? 'Won ' + T[o].d : 'Wild card'}</span></button>`).join('') + '<div class="cut">Playoff line</div>';
   $('eh').textContent = 'Missed the playoffs'; $('outs').innerHTML = rest.map(o => outRow(o, R)).join('');
   const nm = { WC: 'Wild card', DIV: 'Divisional', CON: S.conf + ' championship', SB: 'Super Bowl' }, gs = P.filter(g => (g[1] === t || g[2] === t) && finished(g)), last = gs[gs.length - 1], won = g => (g[1] === t) === g[3] > g[4], champ = last && last[0] === 'SB' && won(last);
   $('tn').textContent = full(t); $('tr').textContent = `${fr(recs(R, t))}, ${DIV(t)}, ${season} season`;
@@ -658,7 +678,7 @@ function draw(tb) {
   const axis = `<div class="axis"><p><span><i class="won"></i>Wins already banked</span><span><i class="may"></i>Still possible</span></p><div aria-hidden="true">${Array.from({ length: NG }, (_, k) => `<span class="${k + 1 >= me.lo && k + 1 <= me.hi ? 'on' : ''}">${k + 1}</span>`).join('')}</div></div>`; $('ladder').style.setProperty('--n', NG);
   $('lt').textContent = S.conf + (np ? ' with your picks' : begun ? ' if the season ended today' : ' before Week 1'); $('eh').textContent = 'Eliminated';
   $('li').textContent = 'Tap a team to see why its spot is safe, open or gone. The scale counts wins. In each bar, the first number is the fewest wins the team can finish with and the second is the most. Yellow numbers on the scale are the selected team’s range.';
-  const row = (o, i) => { const r = range(R, o); return `<button class="row" data-t="${o}" aria-pressed="${o === t}"><span class="sd">${i + 1}</span>${chip(o)}<span><b>${N(o)}</b><span class="rc">${fr(recs(R, o))}</span></span><span class="st ${stat[o].k === 'a' ? 'a' : 'ok'}">${LBL(stat[o])}</span><span class="tr" role="img" aria-label="At least ${num(r.lo)}, at most ${num(r.hi)} wins"><i class="won" style="left:0;width:${100 * r.lo / NG}%">${r.lo ? `<b>${num(r.lo)}</b>` : ''}</i>${r.left ? `<i class="may" style="left:${100 * r.lo / NG}%;width:${100 * r.left / NG}%"><b>${num(r.hi)}</b></i>` : ''}</span></button>`; };
+  const row = (o, i) => { const r = range(R, o); return `<button class="row" data-t="${o}" aria-pressed="${o === t}"><span class="sd">${i + 1}</span>${chip(o)}<span><b>${N(o)}</b><span class="rc">${fr(recs(R, o))}</span><span class="dv">${DIV(o)}</span></span><span class="st ${stat[o].k === 'a' ? 'a' : 'ok'}">${LBL(stat[o])}</span><span class="tr" role="img" aria-label="At least ${num(r.lo)}, at most ${num(r.hi)} wins"><i class="won" style="left:0;width:${100 * r.lo / NG}%">${r.lo ? `<b>${num(r.lo)}</b>` : ''}</i>${r.left ? `<i class="may" style="left:${100 * r.lo / NG}%;width:${100 * r.left / NG}%"><b>${num(r.hi)}</b></i>` : ''}</span></button>`; };
   $('ladder').innerHTML = axis + al.filter(a => a[1] < E.spots).map(a => row(...a)).join('') + '<div class="cut">Playoff line</div>' + al.filter(a => a[1] >= E.spots).map(a => row(...a)).join('');
   const gone = st.seeds.filter((o, i) => i >= E.spots && stat[o].k === 'e'); $('eh').hidden = !gone.length; $('outs').innerHTML = gone.map(o => outRow(o, R)).join('');
   // team
@@ -669,7 +689,7 @@ function draw(tb) {
   $('why').textContent = why(R, t, s, tb); $('goal').hidden = false; [1, 2, 4].forEach(g => $('g' + g).setAttribute('aria-pressed', g === S.goal));
   const set = sh.sure || sh.no, rr = recs(R, t); let h = '';
   const bars = (l, note) => `<h3 style="margin-top:0">${note[0]}</h3><p class="sm dim">${note[1]}</p>` + l.map(([n, q]) => `<div class="own"><span>${n}<b>${pc(q)}</b></span><div><i style="width:${100 * q.p}%"></i></div></div>`).join('');
-  if (set) h = `<p><b>${sh.sure ? 'Already certain to ' : 'Can no longer '}${GOAL()}.</b></p>`;
+  if (set) h = `<p><b>${sh.sure ? 'Already certain to ' : 'Can no longer '}${GOAL()}.</b></p><p style="margin-top:4px">${S.goal === 1 ? '' : reason(R, t, S.goal, s, sh, tb, ms)}</p>`;
   else if (has && own.length) {
     const grp = Array.from({ length: own.length + 1 }, () => []); for (const m of ms) grp[hit(m)].push(m);
     const rec_ = i => fr([rr[0] + i, rr[1] + own.length - i, rr[2]]), nm = own.length === 2 ? ['Lose both', 'Split', 'Win both'] : own.length === 1 ? ['Lose', 'Win'] : null;
